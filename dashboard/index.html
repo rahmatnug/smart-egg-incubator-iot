@@ -3,18 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EGG-GUARD IoT - Smart Egg Incubator Dashboard</title>
+  <title>EGG-GUARD IoT - Smart Egg Incubator Dashboard v2.0</title>
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- MQTT.js CDN -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-  <!-- Dynamic Critical Alert Banner (Muncul otomatis saat kondisi abnormal) -->
+  <!-- Dynamic Critical Alert Banner -->
   <div id="criticalAlertBanner" class="alert-banner hidden">
     <div class="alert-banner-content">
       <div class="alert-icon-pulse">
@@ -23,17 +21,28 @@
         </svg>
       </div>
       <div class="alert-text">
-        <strong id="alertTitle">PERINGATAN KRITIS: Kondisi Inkubator Memerlukan Perhatian!</strong>
+        <strong id="alertTitle">PERINGATAN: Kondisi Inkubator Memerlukan Perhatian!</strong>
         <span id="alertMessage">Memeriksa diagnosa sistem...</span>
       </div>
       <div class="alert-actions">
         <button id="bannerMuteBtn" class="btn btn-danger-mute">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-          </svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" /></svg>
           Mute Alarm
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hatching Celebration Banner -->
+  <div id="hatchBanner" class="hatch-banner hidden">
+    <div class="alert-banner-content">
+      <div class="hatch-icon">🐣</div>
+      <div class="alert-text">
+        <strong id="hatchTitle" style="color:#FEF3C7">SELAMAT! Anak Ayam Terdeteksi Menetas!</strong>
+        <span id="hatchMessage" style="color:#FDE68A">Sensor PIR HC-SR501 mendeteksi gerakan di dalam inkubator.</span>
+      </div>
+      <div class="alert-actions">
+        <button id="bannerResetHatchBtn" class="btn btn-hatch-reset" onclick="sendResetHatch()">Reset Status</button>
       </div>
     </div>
   </div>
@@ -51,35 +60,28 @@
         <div class="brand-titles">
           <div class="brand-title-wrap">
             <h1>EGG-GUARD IoT</h1>
-            <span class="version-tag">ESP32-01</span>
+            <span class="version-tag">v2.0 · ESP32-01</span>
           </div>
-          <p class="brand-sub">Sistem Inkubator Telur Cerdas Non-Blocking & Telemetri Real-Time</p>
+          <p class="brand-sub">Inkubator Telur Cerdas: Hysteresis, 3-Servo, PIR Hatching & Keamanan Pintu</p>
         </div>
       </div>
-
       <div class="header-status-panel">
         <div class="status-pill-group">
-          <!-- Broker WS Status -->
           <div class="status-pill" id="brokerStatusPill">
             <span class="status-dot dot-amber" id="brokerDot"></span>
             <span class="status-label">Broker:</span>
             <span class="status-val" id="brokerStatusText">Connecting...</span>
           </div>
-
-          <!-- ESP32 LWT Status -->
           <div class="status-pill" id="deviceStatusPill">
             <span class="status-dot dot-gray" id="deviceDot"></span>
             <span class="status-label">ESP32:</span>
             <span class="status-val font-mono" id="deviceStatusText">WAITING LWT</span>
           </div>
-
-          <!-- Operation Mode Badge -->
           <div class="status-pill mode-pill" id="modePill">
             <span class="status-label">Mode:</span>
             <span class="status-val font-mono mode-badge-text" id="modeText">AUTO</span>
           </div>
         </div>
-
         <div class="header-meta">
           <span class="meta-label">Telemetri Terakhir:</span>
           <span class="meta-val font-mono" id="lastSeenTime">--:--:--</span>
@@ -87,9 +89,8 @@
       </div>
     </header>
 
-    <!-- MAIN GRID DASHBOARD (12-COLUMN) -->
     <main class="dashboard-grid">
-      <!-- MODUL 2: 3 KPI CARDS (Suhu, Kelembapan, Status Lampu) -->
+      <!-- MODUL 2: 4 KPI CARDS -->
       <section class="kpi-grid">
         <!-- KPI 1: SUHU -->
         <div class="kpi-card" id="kpiTempCard">
@@ -105,11 +106,11 @@
             <div class="range-meter">
               <div class="meter-bar">
                 <div class="meter-fill" id="tempMeterFill" style="width: 50%;"></div>
-                <div class="meter-target-zone" style="left: 45%; width: 15%;"></div>
+                <div class="meter-target-zone" style="left: 40%; width: 20%;"></div>
               </div>
               <div class="meter-scale font-mono">
                 <span>35.0° (Min)</span>
-                <span class="scale-target">37.5° - 38.5° (Ideal)</span>
+                <span class="scale-target">37.0° - 38.5° (Hysteresis)</span>
                 <span>40.0° (Maks)</span>
               </div>
             </div>
@@ -149,46 +150,64 @@
           </div>
         </div>
 
-        <!-- KPI 3: STATUS FISIK LAMPU (LDR) -->
-        <div class="kpi-card" id="kpiLdrCard">
+        <!-- KPI 3: KEAMANAN PINTU (LDR) -->
+        <div class="kpi-card" id="kpiDoorCard">
           <div class="kpi-header">
-            <span class="kpi-title">Status Fisik Lampu (LDR)</span>
-            <span class="kpi-badge badge-normal" id="ldrBadge">NORMAL</span>
+            <span class="kpi-title">Keamanan Pintu (LDR)</span>
+            <span class="kpi-badge badge-optimal" id="doorBadge">AMAN</span>
           </div>
           <div class="kpi-body">
             <div class="kpi-value-wrap">
-              <span class="kpi-value font-mono" id="ldrValue">----</span>
+              <span class="kpi-value font-mono" id="doorValue">----</span>
               <span class="kpi-unit">ADC</span>
             </div>
-            <div class="range-meter">
-              <div class="meter-bar">
-                <div class="meter-fill fill-amber" id="ldrMeterFill" style="width: 60%;"></div>
-              </div>
-              <div class="meter-scale font-mono">
-                <span>0 (Gelap &lt; 500)</span>
-                <span>Ambang Ambien: 500</span>
-                <span>4095 (Terang)</span>
-              </div>
+            <div class="kpi-status-display" id="doorStatusDisplay">
+              <div class="status-icon-large" id="doorIcon">🔒</div>
+              <span class="status-text-large font-mono" id="doorStatusText">PINTU TERTUTUP (AMAN)</span>
             </div>
           </div>
           <div class="kpi-footer">
-            <span class="footer-label">Kondisi Fisik:</span>
-            <span class="footer-val font-mono" id="ldrDiagnostic">Lampu menyala optimal</span>
+            <span class="footer-label">Ambang Batas:</span>
+            <span class="footer-val font-mono" id="doorDiagnostic">ADC &gt; 2500 = Pintu Terbuka</span>
+          </div>
+        </div>
+
+        <!-- KPI 4: MONITOR PENETASAN (PIR) -->
+        <div class="kpi-card" id="kpiHatchCard">
+          <div class="kpi-header">
+            <span class="kpi-title">Monitor Penetasan (PIR)</span>
+            <span class="kpi-badge badge-normal" id="hatchBadge">MONITORING</span>
+          </div>
+          <div class="kpi-body">
+            <div class="kpi-status-display" id="hatchStatusDisplay">
+              <div class="status-icon-large" id="hatchIcon">🥚</div>
+              <span class="status-text-large font-mono" id="hatchStatusText">BELUM MENETAS</span>
+            </div>
+            <div class="hatch-action-wrap" id="hatchActionWrap" style="display:none;">
+              <button class="btn btn-hatch-reset-card" onclick="sendResetHatch()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                Reset Status Penetasan
+              </button>
+            </div>
+          </div>
+          <div class="kpi-footer">
+            <span class="footer-label">Sensor:</span>
+            <span class="footer-val font-mono" id="hatchDiagnostic">PIR HC-SR501 GPIO 27</span>
           </div>
         </div>
       </section>
 
-      <!-- MODUL 3: REAL-TIME DUAL LINE CHART (Chart.js) -->
+      <!-- MODUL 3: REAL-TIME DUAL LINE CHART -->
       <section class="chart-section card-box">
         <div class="card-box-header">
           <div class="card-box-title-wrap">
-            <h2>Grafik Garis Ganda Real-Time: Suhu & Kelembapan</h2>
-            <p class="subtitle">Dilengkapi garis threshold batas atas (38.5°C) dan batas bawah (37.5°C)</p>
+            <h2>Grafik Real-Time: Suhu & Kelembapan</h2>
+            <p class="subtitle">Garis threshold hysteresis 37.0°C (Heater ON) dan 38.5°C (Kipas ON)</p>
           </div>
           <div class="chart-legend-custom">
             <span class="legend-item"><span class="legend-dot dot-temp"></span> Suhu (°C)</span>
             <span class="legend-item"><span class="legend-dot dot-hum"></span> Kelembapan (%)</span>
-            <span class="legend-item"><span class="legend-line line-thresh"></span> Batas Ideal (37.5° - 38.5°)</span>
+            <span class="legend-item"><span class="legend-line line-thresh"></span> Batas Hysteresis</span>
           </div>
         </div>
         <div class="chart-wrapper">
@@ -213,14 +232,12 @@
           <!-- Actuator 1: Relay Heater -->
           <div class="actuator-card" id="cardHeater">
             <div class="actuator-icon-wrap icon-amber">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-              </svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
             </div>
             <div class="actuator-info">
               <span class="actuator-title">Relay Pemanas (GPIO 26)</span>
               <span class="actuator-status-text font-mono" id="heaterStatusText">STANDBY / OFF</span>
-              <span class="actuator-desc">Aktif saat suhu &lt; 37.5°C</span>
+              <span class="actuator-desc">ON saat suhu &lt; 37.0°C (Hysteresis)</span>
             </div>
             <div class="actuator-state-badge badge-off" id="heaterBadge">OFF</div>
           </div>
@@ -228,37 +245,36 @@
           <!-- Actuator 2: Cooling Fan -->
           <div class="actuator-card" id="cardFan">
             <div class="actuator-icon-wrap icon-blue">
-              <svg id="fanIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 12c-2.5 0-4.5 2-4.5 4.5S9.5 21 12 21s4.5-2 4.5-4.5S14.5 12 12 12zm0 0c0-2.5 2-4.5 4.5-4.5S21 9.5 21 12s-2 4.5-4.5 4.5S12 14.5 12 12zm0 0c2.5 0 4.5-2 4.5-4.5S14.5 3 12 3 7.5 5 7.5 7.5 9.5 12 12 12zm0 0c0 2.5-2 4.5-4.5 4.5S3 14.5 3 12s2-4.5 4.5-4.5S12 9.5 12 12z" />
-              </svg>
+              <svg id="fanIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 12c-2.5 0-4.5 2-4.5 4.5S9.5 21 12 21s4.5-2 4.5-4.5S14.5 12 12 12zm0 0c0-2.5 2-4.5 4.5-4.5S21 9.5 21 12s-2 4.5-4.5 4.5S12 14.5 12 12zm0 0c2.5 0 4.5-2 4.5-4.5S14.5 3 12 3 7.5 5 7.5 7.5 9.5 12 12 12zm0 0c0 2.5-2 4.5-4.5 4.5S3 14.5 3 12s2-4.5 4.5-4.5S12 9.5 12 12z" /></svg>
             </div>
             <div class="actuator-info">
               <span class="actuator-title">Kipas DC (GPIO 14)</span>
               <span class="actuator-status-text font-mono" id="fanStatusText">STANDBY / OFF</span>
-              <span class="actuator-desc">Aktif saat suhu &gt; 38.5°C</span>
+              <span class="actuator-desc">ON saat suhu &gt; 38.5°C</span>
             </div>
             <div class="actuator-state-badge badge-off" id="fanBadge">OFF</div>
           </div>
 
-          <!-- Actuator 3: Servo Tray -->
+          <!-- Actuator 3: Servo Tray 3 Posisi -->
           <div class="actuator-card actuator-card-action" id="cardServo">
             <div class="actuator-icon-wrap icon-purple">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
             </div>
             <div class="actuator-info">
-              <span class="actuator-title">Servo Pemutar Rak (GPIO 13)</span>
+              <span class="actuator-title">Servo MG90S 3-Posisi (GPIO 13)</span>
               <div class="servo-pos-wrap">
-                <span class="actuator-status-text font-mono" id="servoAngleText">0°</span>
-                <span class="servo-periodic-note">(Otomatis tiap 10 detik)</span>
+                <span class="actuator-status-text font-mono" id="servoAngleText">TENGAH 90°</span>
+                <span class="servo-periodic-note">(Periodik 10 detik sim)</span>
+              </div>
+              <div class="servo-positions-indicator">
+                <span class="servo-pos-dot" id="servoPosLeft">KIRI 45°</span>
+                <span class="servo-pos-dot active" id="servoPosCenter">TENGAH 90°</span>
+                <span class="servo-pos-dot" id="servoPosRight">KANAN 135°</span>
               </div>
             </div>
             <div class="actuator-action-wrap">
               <button id="btnTurnServo" class="btn btn-primary" onclick="sendTurnServo()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                 Putar Rak Sekarang
               </button>
             </div>
@@ -267,21 +283,16 @@
           <!-- Actuator 4: Buzzer Alarm -->
           <div class="actuator-card actuator-card-action" id="cardBuzzer">
             <div class="actuator-icon-wrap icon-red">
-              <svg id="buzzerIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-              </svg>
+              <svg id="buzzerIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
             </div>
             <div class="actuator-info">
               <span class="actuator-title">Buzzer & Alarm (GPIO 19, 25)</span>
               <span class="actuator-status-text font-mono" id="buzzerStatusText">SENYAP (AMAN)</span>
-              <span class="actuator-desc">1000Hz aktif saat kritis / kegagalan</span>
+              <span class="actuator-desc">1000Hz saat pintu terbuka / suhu kritis</span>
             </div>
             <div class="actuator-action-wrap">
               <button id="btnMuteAlarm" class="btn btn-secondary" onclick="sendMuteAlarm()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" /></svg>
                 Mute Alarm
               </button>
             </div>
@@ -294,19 +305,16 @@
         <div class="card-box-header">
           <div class="card-box-title-wrap">
             <h2>Tabel Log Aktivitas Real-Time</h2>
-            <p class="subtitle">Rekaman event perubahan aktuator, pergantian mode, dan pemicuan alarm</p>
+            <p class="subtitle">Rekaman event: aktuator, mode, alarm, pintu, penetasan</p>
           </div>
           <div class="log-controls">
             <span class="log-counter font-mono" id="logCounter">0 events</span>
             <button class="btn btn-ghost" onclick="clearActivityLogs()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
               Bersihkan Log
             </button>
           </div>
         </div>
-
         <div class="table-responsive">
           <table class="log-table">
             <thead>
@@ -327,10 +335,9 @@
       </section>
     </main>
 
-    <!-- FOOTER -->
     <footer class="app-footer">
       <div class="footer-left">
-        <span>EGG-GUARD IoT Monitoring System</span> &bull; <span>Broker: broker.emqx.io (TCP: 1883 / WSS: 8084)</span>
+        <span>EGG-GUARD IoT v2.0</span> &bull; <span>Broker: broker.emqx.io (TCP: 1883 / WSS: 8084)</span>
       </div>
       <div class="footer-right font-mono">
         Topic: <span class="badge-code">incubator/esp32-01/*</span>

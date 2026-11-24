@@ -1,7 +1,8 @@
 /**
- * EGG-GUARD IoT - SMART EGG INCUBATOR DASHBOARD
+ * EGG-GUARD IoT - SMART EGG INCUBATOR DASHBOARD v2.0
  * Protocols: MQTT over WebSockets (wss://broker.emqx.io:8084/mqtt)
- * Charts: Chart.js Real-Time Dual Line Chart with Threshold Lines
+ * Features: Temperature Hysteresis, 3-Position Servo, Door Security (LDR), PIR Hatching Detection
+ * Charts: Chart.js Real-Time Dual Line Chart with Hysteresis Threshold Lines
  */
 
 // ================= CONFIGURATION =================
@@ -13,7 +14,7 @@ const MQTT_CONFIG = {
   clientId: 'egg-guard-dash-' + Math.random().toString(16).substring(2, 8),
   topics: {
     status: 'incubator/esp32-01/status',       // LWT Status (ONLINE / OFFLINE)
-    telemetry: 'incubator/esp32-01/telemetry', // Sensor & Actuator JSON
+    telemetry: 'incubator/esp32-01/telemetry', // Sensor & Actuator JSON v2.0
     command: 'incubator/esp32-01/command'      // Control Commands
   }
 };
@@ -30,20 +31,27 @@ let lastState = {
   heater: null,
   fan: null,
   servoAngle: null,
+  servoPosition: null,
   buzzer: null,
   systemState: null,
-  lampFailure: null,
+  doorOpen: null,
+  chickHatched: null,
   sensorError: null,
   deviceOnline: null
 };
 
 // ================= DOM ELEMENTS =================
 const DOM = {
+  // Banners
   banner: document.getElementById('criticalAlertBanner'),
   alertTitle: document.getElementById('alertTitle'),
   alertMessage: document.getElementById('alertMessage'),
   bannerMuteBtn: document.getElementById('bannerMuteBtn'),
 
+  hatchBanner: document.getElementById('hatchBanner'),
+  bannerResetHatchBtn: document.getElementById('bannerResetHatchBtn'),
+
+  // Header Status
   brokerDot: document.getElementById('brokerDot'),
   brokerStatusText: document.getElementById('brokerStatusText'),
   deviceDot: document.getElementById('deviceDot'),
@@ -51,41 +59,68 @@ const DOM = {
   modeText: document.getElementById('modeText'),
   lastSeenTime: document.getElementById('lastSeenTime'),
 
+  // KPI 1: Temperature
+  kpiTempCard: document.getElementById('kpiTempCard'),
   tempValue: document.getElementById('tempValue'),
   tempBadge: document.getElementById('tempBadge'),
   tempMeterFill: document.getElementById('tempMeterFill'),
   tempDiagnostic: document.getElementById('tempDiagnostic'),
 
+  // KPI 2: Humidity
+  kpiHumCard: document.getElementById('kpiHumCard'),
   humValue: document.getElementById('humValue'),
   humBadge: document.getElementById('humBadge'),
   humMeterFill: document.getElementById('humMeterFill'),
   humDiagnostic: document.getElementById('humDiagnostic'),
 
-  ldrValue: document.getElementById('ldrValue'),
-  ldrBadge: document.getElementById('ldrBadge'),
-  ldrMeterFill: document.getElementById('ldrMeterFill'),
-  ldrDiagnostic: document.getElementById('ldrDiagnostic'),
+  // KPI 3: Door Security (LDR)
+  kpiDoorCard: document.getElementById('kpiDoorCard'),
+  doorValue: document.getElementById('doorValue'),
+  doorBadge: document.getElementById('doorBadge'),
+  doorStatusDisplay: document.getElementById('doorStatusDisplay'),
+  doorIcon: document.getElementById('doorIcon'),
+  doorStatusText: document.getElementById('doorStatusText'),
+  doorDiagnostic: document.getElementById('doorDiagnostic'),
 
+  // KPI 4: Chick Hatching (PIR)
+  kpiHatchCard: document.getElementById('kpiHatchCard'),
+  hatchBadge: document.getElementById('hatchBadge'),
+  hatchStatusDisplay: document.getElementById('hatchStatusDisplay'),
+  hatchIcon: document.getElementById('hatchIcon'),
+  hatchStatusText: document.getElementById('hatchStatusText'),
+  hatchActionWrap: document.getElementById('hatchActionWrap'),
+  hatchDiagnostic: document.getElementById('hatchDiagnostic'),
+
+  // Actuator: Heater Relay
   cardHeater: document.getElementById('cardHeater'),
   heaterStatusText: document.getElementById('heaterStatusText'),
   heaterBadge: document.getElementById('heaterBadge'),
 
+  // Actuator: Cooling Fan
   cardFan: document.getElementById('cardFan'),
   fanIconSvg: document.getElementById('fanIconSvg'),
   fanStatusText: document.getElementById('fanStatusText'),
   fanBadge: document.getElementById('fanBadge'),
 
+  // Actuator: Servo Tray (3-Posisi)
   cardServo: document.getElementById('cardServo'),
   servoAngleText: document.getElementById('servoAngleText'),
+  servoPosLeft: document.getElementById('servoPosLeft'),
+  servoPosCenter: document.getElementById('servoPosCenter'),
+  servoPosRight: document.getElementById('servoPosRight'),
   btnTurnServo: document.getElementById('btnTurnServo'),
 
+  // Actuator: Buzzer & Alarm
   cardBuzzer: document.getElementById('cardBuzzer'),
+  buzzerIconSvg: document.getElementById('buzzerIconSvg'),
   buzzerStatusText: document.getElementById('buzzerStatusText'),
   btnMuteAlarm: document.getElementById('btnMuteAlarm'),
 
+  // Mode Buttons
   btnModeAuto: document.getElementById('btnModeAuto'),
   btnModeManual: document.getElementById('btnModeManual'),
 
+  // Activity Log
   logTableBody: document.getElementById('logTableBody'),
   emptyLogRow: document.getElementById('emptyLogRow'),
   logCounter: document.getElementById('logCounter')
@@ -96,14 +131,18 @@ document.addEventListener('DOMContentLoaded', () => {
   initChart();
   initMQTT();
 
-  DOM.bannerMuteBtn.addEventListener('click', sendMuteAlarm);
+  if (DOM.bannerMuteBtn) {
+    DOM.bannerMuteBtn.addEventListener('click', sendMuteAlarm);
+  }
 });
 
 // ================= CHART SETUP (Chart.js) =================
 function initChart() {
-  const ctx = document.getElementById('telemetryChart').getContext('2d');
+  const chartCanvas = document.getElementById('telemetryChart');
+  if (!chartCanvas) return;
+  const ctx = chartCanvas.getContext('2d');
 
-  // Custom Plugin untuk Menggambar Garis Batas Ambang (Threshold Lines) 37.5°C & 38.5°C
+  // Custom Plugin untuk Menggambar Garis Batas Ambang Hysteresis: 37.0°C & 38.5°C
   const thresholdLinesPlugin = {
     id: 'thresholdLinesPlugin',
     afterDraw: (chart) => {
@@ -113,8 +152,8 @@ function initChart() {
       const ctx = chart.ctx;
       const chartArea = chart.chartArea;
       const thresholds = [
-        { val: 37.5, label: 'Batas Bawah 37.5°C', color: '#10B981' },
-        { val: 38.5, label: 'Batas Atas 38.5°C', color: '#10B981' }
+        { val: 37.0, label: 'Batas Bawah 37.0°C (Heater ON)', color: '#F59E0B' },
+        { val: 38.5, label: 'Batas Atas 38.5°C (Kipas ON)', color: '#3B82F6' }
       ];
 
       thresholds.forEach(t => {
@@ -374,14 +413,17 @@ function handleTelemetryMessage(jsonStr) {
   const temp = parseFloat(sensors.temperature);
   const hum = parseFloat(sensors.humidity);
   const ldr = parseInt(sensors.ldr_raw, 10);
+  const pirMotion = !!sensors.pir_motion;
 
   const heaterRelay = !!actuators.heater_relay;
   const coolingFan = !!actuators.cooling_fan;
-  const servoAngle = parseInt(actuators.servo_angle, 10) || 0;
+  const servoAngle = parseInt(actuators.servo_angle, 10) || 90;
+  const servoPosition = actuators.servo_position || 'TENGAH';
   const buzzerAlarm = !!actuators.buzzer_alarm;
 
   const systemState = diag.system_state || 'OPTIMAL';
-  const lampFailure = !!diag.lamp_failure;
+  const doorOpen = !!diag.door_open;
+  const chickHatched = !!diag.chick_hatched;
   const sensorError = !!diag.sensor_error;
 
   // 1. UPDATE MODE UI & DETECT CHANGE
@@ -391,55 +433,69 @@ function handleTelemetryMessage(jsonStr) {
   }
   lastState.mode = mode;
 
-  // 2. UPDATE KPI SUHU
+  // 2. UPDATE KPI 1: SUHU (HYSTERESIS: 37.0 - 38.5°C)
   updateTempKPI(temp, systemState, sensorError);
 
-  // 3. UPDATE KPI KELEMBAPAN
+  // 3. UPDATE KPI 2: KELEMBAPAN (IDEAL: 50% - 60%)
   updateHumKPI(hum, sensorError);
 
-  // 4. UPDATE KPI STATUS LAMPU (LDR)
-  updateLdrKPI(ldr, heaterRelay, lampFailure);
+  // 4. UPDATE KPI 3: KEAMANAN PINTU (LDR > 2500 ADC)
+  updateDoorKPI(ldr, doorOpen);
 
-  // 5. UPDATE CHART
+  // 5. UPDATE KPI 4: MONITOR PENETASAN (PIR HC-SR501)
+  updateHatchKPI(pirMotion, chickHatched);
+
+  // 6. UPDATE CHART
   if (!isNaN(temp) && !isNaN(hum)) {
     updateChart(timeLabel, temp, hum);
   }
 
-  // 6. UPDATE AKTUATOR & DETEKSI EVENT PERUBAHAN
-  updateActuatorsUI(heaterRelay, coolingFan, servoAngle, buzzerAlarm, systemState);
+  // 7. UPDATE PANEL AKTUATOR & INDIKATOR SERVO 3-POSISI
+  updateActuatorsUI(heaterRelay, coolingFan, servoAngle, servoPosition, buzzerAlarm, systemState, doorOpen);
 
-  // 7. DYNAMIC CRITICAL ALERT BANNER
-  updateAlertBanner(temp, lampFailure, sensorError, systemState);
+  // 8. DYNAMIC CRITICAL ALERT & HATCH BANNERS
+  updateAlertBanner(temp, doorOpen, sensorError, systemState);
+  updateHatchBanner(chickHatched);
 
-  // 8. LOG PERUBAHAN EVENT PENTING
+  // 9. LOG PERUBAHAN EVENT PENTING
   if (lastState.heater !== null && lastState.heater !== heaterRelay) {
     addActivityLog('HEATER', heaterRelay ? 'ON' : 'OFF',
-      heaterRelay ? `Relay pemanas aktif (Suhu: ${temp}°C < 37.5°C)` : `Relay pemanas mati (Suhu: ${temp}°C)`);
+      heaterRelay ? `Relay pemanas aktif (Suhu: ${temp}°C < 37.0°C)` : `Relay pemanas mati (Suhu: ${temp}°C)`);
   }
   lastState.heater = heaterRelay;
 
   if (lastState.fan !== null && lastState.fan !== coolingFan) {
     addActivityLog('FAN', coolingFan ? 'ON' : 'OFF',
-      coolingFan ? `Kipas pendingin DC aktif (Suhu: ${temp}°C > 38.5°C)` : `Kipas pendingin DC mati (Suhu normal: ${temp}°C)`);
+      coolingFan ? `Kipas pendingin DC aktif (Suhu: ${temp}°C > 38.5°C)` : `Kipas pendingin DC mati (Suhu stabil: ${temp}°C)`);
   }
   lastState.fan = coolingFan;
 
-  if (lastState.servoAngle !== null && lastState.servoAngle !== servoAngle) {
-    addActivityLog('SERVO', `${servoAngle}°`, `Rak telur berputar ke posisi sudut ${servoAngle}°`);
+  if (lastState.servoPosition !== null && (lastState.servoPosition !== servoPosition || lastState.servoAngle !== servoAngle)) {
+    addActivityLog('SERVO', `${servoPosition} (${servoAngle}°)`, `Rak telur berpindah ke posisi ${servoPosition} sudut ${servoAngle}°`);
   }
   lastState.servoAngle = servoAngle;
+  lastState.servoPosition = servoPosition;
 
-  if (lastState.lampFailure !== null && lastState.lampFailure !== lampFailure) {
-    if (lampFailure) {
-      addActivityLog('ALARM', 'RUSAK', 'Kerusakan Lampu Pemanas! Relay aktif tapi sensor LDR gelap (< 500 ADC)');
+  if (lastState.doorOpen !== null && lastState.doorOpen !== doorOpen) {
+    if (doorOpen) {
+      addActivityLog('DOOR', 'TERBUKA', `PERINGATAN! Pintu inkubator terbuka (LDR: ${ldr} > 2500 ADC). Alarm berbunyi!`);
     } else {
-      addActivityLog('ALARM', 'RESOLVED', 'Kondisi lampu pemanas kembali normal');
+      addActivityLog('DOOR', 'TERTUTUP', `Pintu inkubator telah ditutup kembali dengan aman (LDR: ${ldr} ADC).`);
     }
   }
-  lastState.lampFailure = lampFailure;
+  lastState.doorOpen = doorOpen;
+
+  if (lastState.chickHatched !== null && lastState.chickHatched !== chickHatched) {
+    if (chickHatched) {
+      addActivityLog('HATCH', 'MENETAS 🐣', 'KABAR GEMBIRA! Sensor PIR HC-SR501 mendeteksi gerakan anak ayam yang menetas!');
+    } else {
+      addActivityLog('HATCH', 'RESET', 'Status deteksi penetasan anak ayam telah di-reset ke kondisi awal.');
+    }
+  }
+  lastState.chickHatched = chickHatched;
 
   if (lastState.systemState !== null && lastState.systemState !== systemState) {
-    addActivityLog('SYSTEM', systemState, `Status inkubator berubah menjadi ${systemState} (T: ${temp}°C, H: ${hum}%)`);
+    addActivityLog('SYSTEM', systemState, `Status sistem inkubator berubah menjadi ${systemState} (T: ${temp}°C, H: ${hum}%)`);
   }
   lastState.systemState = systemState;
 }
@@ -466,21 +522,26 @@ function updateTempKPI(temp, systemState, isError) {
     DOM.tempBadge.className = 'kpi-badge badge-danger';
     DOM.tempMeterFill.className = 'meter-fill fill-amber';
     DOM.tempDiagnostic.textContent = temp <= 35.0 ? 'Suhu terlalu dingin (<=35.0°C)!' : 'Suhu terlalu panas (>=40.0°C)!';
-  } else if (temp < 37.5) {
+  } else if (temp < 37.0) {
     DOM.tempBadge.textContent = 'HEATING';
     DOM.tempBadge.className = 'kpi-badge badge-heating';
     DOM.tempMeterFill.className = 'meter-fill fill-amber';
-    DOM.tempDiagnostic.textContent = 'Suhu di bawah ideal, pemanas bekerja';
+    DOM.tempDiagnostic.textContent = 'Suhu < 37.0°C, relay pemanas aktif';
   } else if (temp > 38.5) {
     DOM.tempBadge.textContent = 'COOLING';
     DOM.tempBadge.className = 'kpi-badge badge-cooling';
     DOM.tempMeterFill.className = 'meter-fill fill-blue';
-    DOM.tempDiagnostic.textContent = 'Suhu di atas ideal, pendinginan aktif';
+    DOM.tempDiagnostic.textContent = 'Suhu > 38.5°C, kipas pendingin aktif';
+  } else if (temp >= 38.0 && temp <= 38.5) {
+    DOM.tempBadge.textContent = 'STABIL (AMAN)';
+    DOM.tempBadge.className = 'kpi-badge badge-optimal';
+    DOM.tempMeterFill.className = 'meter-fill';
+    DOM.tempDiagnostic.textContent = 'Zona hysteresis aman: Pemanas & Kipas OFF';
   } else {
     DOM.tempBadge.textContent = 'OPTIMAL';
     DOM.tempBadge.className = 'kpi-badge badge-optimal';
     DOM.tempMeterFill.className = 'meter-fill';
-    DOM.tempDiagnostic.textContent = 'Suhu dalam batas ideal penetasan (37.5 - 38.5°C)';
+    DOM.tempDiagnostic.textContent = 'Suhu dalam proses penyesuaian ideal';
   }
 }
 
@@ -501,11 +562,11 @@ function updateHumKPI(hum, isError) {
   if (hum < 50.0) {
     DOM.humBadge.textContent = 'RENDAH';
     DOM.humBadge.className = 'kpi-badge badge-heating';
-    DOM.humDiagnostic.textContent = 'Udara kering, perlu peningkatan kelembapan';
+    DOM.humDiagnostic.textContent = 'Udara kering, perlu air tambahan';
   } else if (hum > 60.0) {
     DOM.humBadge.textContent = 'TINGGI';
     DOM.humBadge.className = 'kpi-badge badge-cooling';
-    DOM.humDiagnostic.textContent = 'Kelembapan berlebih di atas ideal 60%';
+    DOM.humDiagnostic.textContent = 'Kelembapan di atas batas ideal 60%';
   } else {
     DOM.humBadge.textContent = 'OPTIMAL';
     DOM.humBadge.className = 'kpi-badge badge-optimal';
@@ -513,29 +574,52 @@ function updateHumKPI(hum, isError) {
   }
 }
 
-function updateLdrKPI(ldr, heaterRelay, lampFailure) {
-  DOM.ldrValue.textContent = isNaN(ldr) ? '----' : ldr;
+function updateDoorKPI(ldr, doorOpen) {
+  DOM.doorValue.textContent = isNaN(ldr) ? '----' : ldr;
 
-  const percent = Math.min(Math.max((ldr / 4095) * 100, 0), 100);
-  DOM.ldrMeterFill.style.width = percent + '%';
-
-  if (lampFailure) {
-    DOM.ldrBadge.textContent = 'RUSAK / GAGAL';
-    DOM.ldrBadge.className = 'kpi-badge badge-danger';
-    DOM.ldrDiagnostic.textContent = 'Relay ON tapi LDR < 500 (Lampu putus/rusak!)';
-  } else if (!heaterRelay && ldr < 500) {
-    DOM.ldrBadge.textContent = 'PADAM';
-    DOM.ldrBadge.className = 'kpi-badge badge-cooling';
-    DOM.ldrDiagnostic.textContent = 'Lampu standby dalam keadaan padam';
+  if (doorOpen) {
+    DOM.kpiDoorCard.classList.add('door-open');
+    DOM.doorBadge.textContent = 'TERBUKA!';
+    DOM.doorBadge.className = 'kpi-badge badge-danger';
+    DOM.doorIcon.textContent = '🚨';
+    DOM.doorStatusText.textContent = 'PINTU TERBUKA!';
+    DOM.doorStatusText.style.color = '#EF4444';
+    DOM.doorDiagnostic.textContent = `Bahaya panas keluar! ADC ${ldr} > 2500`;
   } else {
-    DOM.ldrBadge.textContent = 'NORMAL';
-    DOM.ldrBadge.className = 'kpi-badge badge-normal';
-    DOM.ldrDiagnostic.textContent = heaterRelay ? 'Lampu pemanas menyala terang' : 'Kondisi cahaya ambien terdeteksi normal';
+    DOM.kpiDoorCard.classList.remove('door-open');
+    DOM.doorBadge.textContent = 'AMAN';
+    DOM.doorBadge.className = 'kpi-badge badge-optimal';
+    DOM.doorIcon.textContent = '🔒';
+    DOM.doorStatusText.textContent = 'PINTU TERTUTUP (AMAN)';
+    DOM.doorStatusText.style.color = '#10B981';
+    DOM.doorDiagnostic.textContent = `Ruang gelap/tertutup: ADC ${ldr} <= 2500`;
+  }
+}
+
+function updateHatchKPI(pirMotion, chickHatched) {
+  if (chickHatched) {
+    DOM.kpiHatchCard.classList.add('chick-hatched');
+    DOM.hatchBadge.textContent = 'MENETAS! 🐣';
+    DOM.hatchBadge.className = 'kpi-badge badge-hatched';
+    DOM.hatchIcon.textContent = '🐣';
+    DOM.hatchStatusText.textContent = 'ANAK AYAM MENETAS! 🐣';
+    DOM.hatchStatusText.style.color = '#F59E0B';
+    DOM.hatchDiagnostic.textContent = 'Gerakan terdeteksi! Segera periksa inkubator';
+    if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'block';
+  } else {
+    DOM.kpiHatchCard.classList.remove('chick-hatched');
+    DOM.hatchBadge.textContent = pirMotion ? 'GERAKAN' : 'MONITORING';
+    DOM.hatchBadge.className = pirMotion ? 'kpi-badge badge-heating' : 'kpi-badge badge-normal';
+    DOM.hatchIcon.textContent = '🥚';
+    DOM.hatchStatusText.textContent = 'BELUM MENETAS';
+    DOM.hatchStatusText.style.color = '#94A3B8';
+    DOM.hatchDiagnostic.textContent = 'Menunggu sinyal gerakan PIR HC-SR501';
+    if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'none';
   }
 }
 
 // ================= ACTUATORS UPDATER =================
-function updateActuatorsUI(heater, fan, servoAngle, buzzer, systemState) {
+function updateActuatorsUI(heater, fan, servoAngle, servoPosition, buzzer, systemState, doorOpen) {
   // Heater Relay
   if (heater) {
     DOM.cardHeater.classList.add('active-heater');
@@ -564,14 +648,21 @@ function updateActuatorsUI(heater, fan, servoAngle, buzzer, systemState) {
     DOM.fanBadge.className = 'actuator-state-badge badge-off';
   }
 
-  // Servo Angle
-  DOM.servoAngleText.textContent = `${servoAngle}°`;
+  // Servo 3-Posisi
+  DOM.servoAngleText.textContent = `${servoPosition} ${servoAngle}°`;
+
+  if (DOM.servoPosLeft && DOM.servoPosCenter && DOM.servoPosRight) {
+    DOM.servoPosLeft.classList.toggle('active', servoPosition === 'KIRI' || servoAngle === 45);
+    DOM.servoPosCenter.classList.toggle('active', servoPosition === 'TENGAH' || servoAngle === 90);
+    DOM.servoPosRight.classList.toggle('active', servoPosition === 'KANAN' || servoAngle === 135);
+  }
 
   // Buzzer Alarm
-  if (systemState === 'CRITICAL') {
+  const isAlarmTriggered = buzzer || doorOpen || systemState === 'CRITICAL';
+  if (isAlarmTriggered) {
     DOM.cardBuzzer.classList.add('active-alarm');
     if (buzzer) {
-      DOM.buzzerStatusText.textContent = 'BUNYI (1000Hz)';
+      DOM.buzzerStatusText.textContent = doorOpen ? 'BUNYI! (PINTU TERBUKA)' : 'BUNYI! (1000Hz ALARM)';
       DOM.buzzerStatusText.style.color = '#EF4444';
     } else {
       DOM.buzzerStatusText.textContent = 'DI-MUTE SEMENTARA';
@@ -596,10 +687,10 @@ function updateModeUI(mode) {
   }
 }
 
-// ================= CRITICAL ALERT BANNER =================
-function updateAlertBanner(temp, lampFailure, sensorError, systemState) {
+// ================= CRITICAL ALERT & HATCH BANNERS =================
+function updateAlertBanner(temp, doorOpen, sensorError, systemState) {
   const isCriticalTemp = !sensorError && (temp <= 35.0 || temp >= 40.0);
-  const isAbnormal = lampFailure || sensorError || isCriticalTemp || systemState === 'CRITICAL';
+  const isAbnormal = doorOpen || sensorError || isCriticalTemp || systemState === 'CRITICAL';
 
   if (!isAbnormal) {
     DOM.banner.classList.add('hidden');
@@ -609,22 +700,31 @@ function updateAlertBanner(temp, lampFailure, sensorError, systemState) {
   DOM.banner.classList.remove('hidden');
 
   let reasons = [];
-  if (lampFailure) {
-    reasons.push('Kerusakan Lampu Pemanas Terdeteksi (Relay ON namun LDR < 500 ADC)!');
+  if (doorOpen) {
+    reasons.push('PINTU INKUBATOR TERBUKA! Udara dingin luar masuk.');
   }
   if (sensorError) {
     reasons.push('Sensor DHT22 gagal membaca data suhu/kelembapan!');
   }
   if (isCriticalTemp) {
     if (temp <= 35.0) {
-      reasons.push(`Suhu terlalu dingin (${temp.toFixed(1)}°C <= 35.0°C), bahaya kematian embrio!`);
+      reasons.push(`Suhu kritis terlalu dingin (${temp.toFixed(1)}°C <= 35.0°C)!`);
     } else if (temp >= 40.0) {
-      reasons.push(`Suhu terlalu panas (${temp.toFixed(1)}°C >= 40.0°C), bahaya overheat penetasan!`);
+      reasons.push(`Suhu kritis terlalu panas (${temp.toFixed(1)}°C >= 40.0°C)!`);
     }
   }
 
-  DOM.alertTitle.textContent = `PERINGATAN KRITIS: Inkubator Berstatus ${systemState}`;
-  DOM.alertMessage.textContent = reasons.join(' | ') || 'Kondisi parameter inkubator di luar ambang toleransi aman.';
+  DOM.alertTitle.textContent = doorOpen ? 'PERINGATAN KEAMANAN: PINTU INKUBATOR TERBUKA!' : `PERINGATAN KRITIS: Inkubator Berstatus ${systemState}`;
+  DOM.alertMessage.textContent = reasons.join(' | ') || 'Kondisi parameter inkubator di luar ambang batas aman.';
+}
+
+function updateHatchBanner(chickHatched) {
+  if (!DOM.hatchBanner) return;
+  if (chickHatched) {
+    DOM.hatchBanner.classList.remove('hidden');
+  } else {
+    DOM.hatchBanner.classList.add('hidden');
+  }
 }
 
 // ================= ACTIVITY LOG SYSTEM =================
@@ -645,6 +745,8 @@ function addActivityLog(category, status, message) {
   else if (category === 'FAN') badgeClass = 'log-badge-fan';
   else if (category === 'ALARM') badgeClass = 'log-badge-alarm';
   else if (category === 'MQTT') badgeClass = 'log-badge-mqtt';
+  else if (category === 'DOOR') badgeClass = 'log-badge-door';
+  else if (category === 'HATCH') badgeClass = 'log-badge-hatch';
 
   row.innerHTML = `
     <td class="time-cell font-mono">${timeStr}</td>
@@ -702,3 +804,15 @@ function sendSetMode(mode) {
   sendCommand({ cmd: 'SET_MODE', value: mode });
   addActivityLog('MODE', 'SET_MODE', `Perintah ganti mode ke ${mode} dikirim ke ESP32`);
 }
+
+function sendResetHatch() {
+  sendCommand({ cmd: 'RESET_HATCH' });
+  addActivityLog('HATCH', 'RESET', 'Perintah "RESET_HATCH" dikirim ke ESP32');
+}
+
+// Expose functions globally for HTML onclick handlers
+window.sendTurnServo = sendTurnServo;
+window.sendMuteAlarm = sendMuteAlarm;
+window.sendSetMode = sendSetMode;
+window.sendResetHatch = sendResetHatch;
+window.clearActivityLogs = clearActivityLogs;

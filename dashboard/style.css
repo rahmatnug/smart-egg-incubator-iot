@@ -149,6 +149,74 @@ body {
 
 .btn-danger-mute { color: var(--danger); border-color: var(--surface); }
 
+/* ================= PITA SIKLUS 21 HARI ================= */
+.cycle-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 0.76rem;
+}
+
+.cycle-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cycle-day {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cycle-phase {
+  padding: 2px 7px;
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 0.7rem;
+}
+
+.cycle-phase.is-hatch-phase {
+  background: var(--hatch-bg);
+  color: var(--hatch);
+  border-color: var(--hatch);
+  font-weight: 700;
+}
+
+.cycle-suggestion {
+  color: var(--hatch);
+  font-weight: 600;
+}
+
+.cycle-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cycle-date-label {
+  color: var(--text-2);
+  font-size: 0.74rem;
+}
+
+.cycle-date-input {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 4px 8px;
+  min-height: 36px;
+  font-size: 0.74rem;
+}
+
 /* ================= CONTAINER & HEADER ================= */
 .app-container {
   max-width: 1360px;

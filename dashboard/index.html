@@ -47,8 +47,18 @@
   </div>
 
   <div class="app-container" id="appContainer">
-    <!-- SLOT PITA SIKLUS 21 HARI (TAHAP 5) -->
-    <div id="cycleStripSlot" class="cycle-slot"></div>
+    <!-- PITA SIKLUS 21 HARI -->
+    <section id="cycleStripSlot" class="cycle-strip" aria-label="Siklus inkubasi 21 hari">
+      <div class="cycle-main">
+        <span class="cycle-day font-mono" id="cycleDayText">Siklus 21 Hari: belum diatur</span>
+        <span class="cycle-phase font-mono" id="cyclePhaseBadge">Fase Pengeraman (1–17)</span>
+        <span class="cycle-suggestion hidden" id="cycleSuggestion">Sudah masuk fase penetasan, aktifkan monitoring.</span>
+      </div>
+      <div class="cycle-controls">
+        <label for="cycleStartDate" class="cycle-date-label">Mulai:</label>
+        <input type="date" id="cycleStartDate" class="cycle-date-input font-mono" aria-label="Tanggal mulai inkubasi">
+      </div>
+    </section>
 
     <!-- MODUL 1: HEADER & KALIMAT STATUS -->
     <header class="app-header">

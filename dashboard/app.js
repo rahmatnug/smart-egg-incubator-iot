@@ -143,6 +143,7 @@ const DOM = {
 // ================= INITIALIZATION =================
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
+  initCycleStrip();
   initChart();
   initMQTT();
 
@@ -442,6 +443,17 @@ function markDeviceOffline() {
   document.body.classList.add('esp32-offline');
   DOM.deviceStatusText.textContent = 'ESP32 OFFLINE';
   DOM.deviceDot.className = 'status-dot dot-red';
+  const staleBadge = document.getElementById('tempStaleBadge');
+  if (staleBadge) {
+    const lastTime = (DOM.lastSeenTime && DOM.lastSeenTime.textContent) ? DOM.lastSeenTime.textContent : '--:--:--';
+    staleBadge.textContent = `data terakhir ${lastTime}`;
+  }
+  const statusSentence = document.getElementById('statusSentence');
+  if (statusSentence) {
+    const lastTime = (DOM.lastSeenTime && DOM.lastSeenTime.textContent) ? DOM.lastSeenTime.textContent : '--:--:--';
+    statusSentence.textContent = `ESP32 offline. Menampilkan data terakhir ${lastTime}.`;
+    statusSentence.className = 'status-sentence is-muted';
+  }
   if (lastState.deviceOnline !== false) {
     addActivityLog('MQTT', 'OFFLINE', 'ESP32 terputus dari jaringan (LWT: OFFLINE)');
     lastState.deviceOnline = false;
@@ -529,6 +541,7 @@ function handleTelemetryMessage(jsonStr) {
 
   // 5. UPDATE KPI 4: MONITOR PENETASAN (PIR HC-SR501)
   updateHatchKPI(pirMotion, chickHatched, hatchMonitorEnabled);
+  updateCycleSuggestion(hatchMonitorEnabled);
 
   // 6. UPDATE CHART
   if (!isNaN(temp) && !isNaN(hum)) {
@@ -868,12 +881,15 @@ function updateActuatorsUI(heater, fan, servoAngle, servoPosition, buzzer, syste
 // ================= MODE UI =================
 function updateModeUI(mode) {
   DOM.modeText.textContent = mode;
+  const manualReminder = document.getElementById('manualReminderSlot');
   if (mode === 'AUTO') {
     DOM.btnModeAuto.classList.add('active');
     DOM.btnModeManual.classList.remove('active');
+    if (manualReminder) manualReminder.classList.add('hidden');
   } else {
     DOM.btnModeAuto.classList.remove('active');
     DOM.btnModeManual.classList.add('active');
+    if (manualReminder) manualReminder.classList.remove('hidden');
   }
 }
 
@@ -1184,4 +1200,78 @@ function initTheme() {
       }
     });
   }
+}
+
+// ================= PITA SIKLUS 21 HARI (PASIF, TANPA COMMAND OTOMATIS) =================
+let currentCycleDay = null;
+
+function renderCycleStrip(dateStr) {
+  const dayEl = document.getElementById('cycleDayText');
+  const phaseEl = document.getElementById('cyclePhaseBadge');
+  if (!dayEl || !phaseEl) return;
+
+  if (!dateStr) {
+    currentCycleDay = null;
+    dayEl.textContent = 'Siklus 21 Hari: tanggal mulai belum diisi';
+    phaseEl.textContent = 'Fase Pengeraman (1–17)';
+    phaseEl.classList.remove('is-hatch-phase');
+    updateCycleSuggestion(lastState.hatchMonitorEnabled);
+    return;
+  }
+
+  const start = new Date(dateStr + 'T00:00:00');
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diffDays = Math.floor((today - start) / 86400000) + 1;
+  currentCycleDay = Math.max(1, diffDays);
+
+  const clampedDay = Math.min(currentCycleDay, 21);
+  dayEl.textContent = currentCycleDay > 21
+    ? `Hari ke-${currentCycleDay} (melewati siklus 21 hari)`
+    : `Hari ke-${clampedDay} dari 21`;
+
+  if (currentCycleDay >= 18) {
+    phaseEl.textContent = 'Fase Penetasan (18–21)';
+    phaseEl.classList.add('is-hatch-phase');
+  } else {
+    phaseEl.textContent = 'Fase Pengeraman (1–17)';
+    phaseEl.classList.remove('is-hatch-phase');
+  }
+  updateCycleSuggestion(lastState.hatchMonitorEnabled);
+}
+
+function updateCycleSuggestion(hatchMonitorEnabled) {
+  const sugEl = document.getElementById('cycleSuggestion');
+  if (!sugEl) return;
+  if (currentCycleDay !== null && currentCycleDay >= 18 && !hatchMonitorEnabled) {
+    sugEl.classList.remove('hidden');
+  } else {
+    sugEl.classList.add('hidden');
+  }
+}
+
+function initCycleStrip() {
+  const input = document.getElementById('cycleStartDate');
+  if (!input) return;
+
+  let savedDate = '';
+  try {
+    savedDate = localStorage.getItem('eggguard_cycle_start') || '';
+  } catch (e) {
+    savedDate = '';
+  }
+
+  if (savedDate) input.value = savedDate;
+  renderCycleStrip(savedDate);
+
+  input.addEventListener('change', () => {
+    const val = input.value;
+    try {
+      if (val) localStorage.setItem('eggguard_cycle_start', val);
+      else localStorage.removeItem('eggguard_cycle_start');
+    } catch (e) {
+      // Abaikan jika localStorage tidak tersedia
+    }
+    renderCycleStrip(val);
+  });
 }

@@ -1069,7 +1069,7 @@ function renderTwinSVG(state) {
     bulb.setAttribute('stroke', state.heaterRelay ? 'var(--heat)' : 'currentColor');
   }
   if (heaterLabel) {
-    heaterLabel.textContent = state.heaterRelay ? 'GPIO 18: ON' : 'GPIO 18: OFF';
+    heaterLabel.textContent = state.heaterRelay ? 'Menyala' : 'Mati';
   }
 
   if (fanBlades) {
@@ -1077,7 +1077,7 @@ function renderTwinSVG(state) {
     fanBlades.setAttribute('color', state.coolingFan ? 'var(--cool)' : 'currentColor');
   }
   if (fanLabel) {
-    fanLabel.textContent = state.coolingFan ? 'GPIO 27: ON' : 'GPIO 27: OFF';
+    fanLabel.textContent = state.coolingFan ? 'Menyala' : 'Mati';
   }
 
   if (tray) {
@@ -1085,22 +1085,23 @@ function renderTwinSVG(state) {
     tray.setAttribute('transform', `rotate(${deg})`);
   }
   if (servoLabel) {
-    servoLabel.textContent = `RAK SERVO: ${state.servoPosition} ${state.servoAngle}°`;
+    const posText = state.servoPosition === 'KIRI' ? 'Kiri' : (state.servoPosition === 'KANAN' ? 'Kanan' : 'Tengah');
+    servoLabel.textContent = `Rak telur: ${posText} ${state.servoAngle}°`;
   }
 
   if (doorEdge) {
     doorEdge.setAttribute('stroke', state.doorOpen ? 'var(--danger)' : 'var(--ok)');
-    doorEdge.setAttribute('x1', state.doorOpen ? '512' : '504');
-    doorEdge.setAttribute('x2', state.doorOpen ? '522' : '504');
+    doorEdge.setAttribute('x1', state.doorOpen ? '518' : '510');
+    doorEdge.setAttribute('x2', state.doorOpen ? '528' : '510');
   }
   if (annotLdr) {
-    annotLdr.textContent = state.doorOpen ? 'LDR: TERBUKA' : 'LDR: TUTUP';
+    annotLdr.textContent = state.doorOpen ? 'Terbuka' : 'Tertutup';
   }
 
   if (annotDht) {
     const tStr = (!state.sensorError && !isNaN(state.temp)) ? state.temp.toFixed(1) : 'ERR';
     const hStr = (!state.sensorError && !isNaN(state.hum)) ? state.hum.toFixed(0) : '--';
-    annotDht.textContent = `DHT22 ${tStr}°C · ${hStr}%`;
+    annotDht.textContent = `${tStr}°C · ${hStr}%`;
   }
 
   if (pirDot) {
@@ -1116,10 +1117,10 @@ function renderTwinSVG(state) {
     }
   }
   if (annotPir) {
-    if (!state.hatchMonitorEnabled) annotPir.textContent = 'PIR: NONAKTIF';
-    else if (state.chickHatched) annotPir.textContent = 'PIR: MENETAS';
-    else if (state.pirMotion) annotPir.textContent = 'PIR: GERAKAN';
-    else annotPir.textContent = 'PIR: SIAGA';
+    if (!state.hatchMonitorEnabled) annotPir.textContent = 'Nonaktif';
+    else if (state.chickHatched) annotPir.textContent = 'Menetas';
+    else if (state.pirMotion) annotPir.textContent = 'Gerakan';
+    else annotPir.textContent = 'Siaga';
   }
 }
 

@@ -134,72 +134,79 @@
 
           <!-- DIGITAL TWIN SVG PENAMPANG INKUBATOR -->
           <div id="twinStage" class="twin-stage">
-            <svg id="incubatorTwinSvg" class="twin-svg" viewBox="0 0 600 280" role="img" aria-label="Diagram penampang kotak inkubator telur">
-              <!-- Dinding Kotak Inkubator (Gambar Teknik Garis) -->
-              <rect x="44" y="32" width="460" height="216" rx="4" fill="none" stroke="currentColor" stroke-width="2" />
-              <rect x="52" y="40" width="444" height="200" rx="2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 3" />
+            <svg id="incubatorTwinSvg" class="twin-svg" viewBox="0 0 680 340" role="img" aria-label="Diagram penampang kotak inkubator telur">
+              <!-- Dinding Kotak Inkubator (Gambar Teknik Garis, di tengah agar semua label di luar kotak) -->
+              <rect x="135" y="56" width="375" height="204" rx="4" fill="none" stroke="currentColor" stroke-width="2" />
+              <rect x="143" y="64" width="359" height="188" rx="2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 3" />
 
-              <!-- Tepi Pintu Kanan (Sensor LDR) -->
-              <g id="twinDoorGroup">
-                <line id="twinDoorEdge" x1="504" y1="44" x2="504" y2="236" stroke="var(--ok)" stroke-width="5" stroke-linecap="round" />
-                <line x1="504" y1="90" x2="536" y2="90" stroke="var(--line)" stroke-width="1" />
-                <text id="twinAnnotLdr" x="540" y="94" class="twin-annot-text">LDR: TUTUP</text>
-              </g>
-
-              <!-- Bohlam Pemanas (Atas Kiri, GPIO 18) -->
-              <g id="twinHeaterGroup" transform="translate(155, 42)">
-                <rect x="-12" y="0" width="24" height="10" fill="none" stroke="currentColor" stroke-width="1.5" />
-                <circle id="twinHeaterBulb" cx="0" cy="26" r="16" fill="none" stroke="currentColor" stroke-width="1.8" />
-                <path d="M-6,26 L-2,20 L2,28 L6,22" fill="none" stroke="currentColor" stroke-width="1.4" />
-                <text x="24" y="24" class="twin-annot-label">BOHLAM</text>
-                <text id="twinHeaterLabel" x="24" y="36" class="twin-annot-sub">GPIO 18: OFF</text>
-              </g>
-
-              <!-- Kipas Pendingin (Dinding Kiri, GPIO 27) -->
-              <g id="twinFanGroup" transform="translate(86, 140)">
-                <circle cx="0" cy="0" r="24" fill="none" stroke="currentColor" stroke-width="1.5" />
-                <g id="twinFanBlades" class="twin-fan-blades">
-                  <path d="M0,-4 C5,-18 14,-14 4,-2 Z" fill="currentColor" opacity="0.75" />
-                  <path d="M4,0 C18,5 14,14 2,4 Z" fill="currentColor" opacity="0.75" />
-                  <path d="M0,4 C-5,18 -14,14 -4,2 Z" fill="currentColor" opacity="0.75" />
-                  <path d="M-4,0 C-18,-5 -14,-14 -2,-4 Z" fill="currentColor" opacity="0.75" />
+              <!-- Bohlam Pemanas (Atas Kiri Dalam) + Label di Atas Luar -->
+              <g id="twinHeaterGroup">
+                <g transform="translate(230, 64)">
+                  <rect x="-12" y="0" width="24" height="10" fill="none" stroke="currentColor" stroke-width="1.5" />
+                  <circle id="twinHeaterBulb" cx="0" cy="26" r="16" fill="none" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M-6,26 L-2,20 L2,28 L6,22" fill="none" stroke="currentColor" stroke-width="1.4" />
                 </g>
-                <circle cx="0" cy="0" r="3.5" fill="var(--surface)" stroke="currentColor" stroke-width="1.5" />
-                <text x="-28" y="-32" class="twin-annot-label">KIPAS</text>
-                <text id="twinFanLabel" x="-28" y="-21" class="twin-annot-sub">GPIO 27: OFF</text>
+                <polyline points="230,64 230,36 205,36" fill="none" stroke="var(--line)" stroke-width="1" />
+                <text x="198" y="30" text-anchor="end" class="twin-annot-text">Pemanas</text>
+                <text id="twinHeaterLabel" x="198" y="45" text-anchor="end" class="twin-annot-sub">Mati</text>
               </g>
 
-              <!-- Rak Telur & Servo (Tengah Bawah, GPIO 13) -->
-              <g id="twinServoGroup" transform="translate(280, 178)">
-                <!-- Penyangga bawah -->
-                <line x1="0" y1="14" x2="0" y2="56" stroke="var(--line)" stroke-width="2" />
-                <rect x="-18" y="54" width="36" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" />
-                <!-- Rak yang miring sesuai servo_angle -->
-                <g id="twinEggTray" class="twin-egg-tray" transform="rotate(0)">
-                  <rect x="-92" y="-4" width="184" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" />
-                  <!-- 5 Telur di atas rak -->
-                  <ellipse cx="-64" cy="-16" rx="11" ry="14" fill="var(--surface)" stroke="currentColor" stroke-width="1.5" />
-                  <ellipse cx="-32" cy="-16" rx="11" ry="14" fill="var(--surface)" stroke="currentColor" stroke-width="1.5" />
-                  <ellipse cx="0" cy="-16" rx="11" ry="14" fill="var(--surface)" stroke="currentColor" stroke-width="1.5" />
-                  <ellipse cx="32" cy="-16" rx="11" ry="14" fill="var(--surface)" stroke="currentColor" stroke-width="1.5" />
-                  <ellipse cx="64" cy="-16" rx="11" ry="14" fill="var(--surface)" stroke="currentColor" stroke-width="1.5" />
-                </g>
-                <text id="twinServoLabel" x="0" y="76" text-anchor="middle" class="twin-annot-sub">RAK SERVO: TENGAH 90°</text>
-              </g>
-
-              <!-- Sensor DHT22 & Garis Penunjuk (Atas Kanan Dalam) -->
+              <!-- Sensor DHT22 (Atas Kanan Dalam) + Label di Atas Luar -->
               <g id="twinDhtGroup">
-                <rect x="368" y="68" width="16" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" />
-                <line x1="384" y1="79" x2="536" y2="58" stroke="var(--line)" stroke-width="1" />
-                <text id="twinAnnotDht" x="540" y="62" class="twin-annot-text">DHT22 --.-°C · --%</text>
+                <rect x="408" y="88" width="16" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" />
+                <polyline points="416,88 416,36 445,36" fill="none" stroke="var(--line)" stroke-width="1" />
+                <text x="452" y="28" text-anchor="start" class="twin-annot-sub">Sensor suhu &amp; lembap</text>
+                <text id="twinAnnotDht" x="452" y="43" text-anchor="start" class="twin-annot-text">--.-°C · --%</text>
               </g>
 
-              <!-- Sensor PIR & Titik Gerakan (Kanan Bawah Dalam, GPIO 14) -->
+              <!-- Kipas Pendingin (Dinding Kiri Dalam) + Label di Kiri Luar -->
+              <g id="twinFanGroup">
+                <g transform="translate(178, 162)">
+                  <circle cx="0" cy="0" r="24" fill="none" stroke="currentColor" stroke-width="1.5" />
+                  <g id="twinFanBlades" class="twin-fan-blades">
+                    <path d="M0,-4 C5,-18 14,-14 4,-2 Z" fill="currentColor" opacity="0.75" />
+                    <path d="M4,0 C18,5 14,14 2,4 Z" fill="currentColor" opacity="0.75" />
+                    <path d="M0,4 C-5,18 -14,14 -4,2 Z" fill="currentColor" opacity="0.75" />
+                    <path d="M-4,0 C-18,-5 -14,-14 -2,-4 Z" fill="currentColor" opacity="0.75" />
+                  </g>
+                  <circle cx="0" cy="0" r="3.5" fill="var(--surface)" stroke="currentColor" stroke-width="1.5" />
+                </g>
+                <line x1="154" y1="162" x2="108" y2="162" stroke="var(--line)" stroke-width="1" />
+                <text x="102" y="157" text-anchor="end" class="twin-annot-text">Kipas</text>
+                <text id="twinFanLabel" x="102" y="172" text-anchor="end" class="twin-annot-sub">Mati</text>
+              </g>
+
+              <!-- Rak Telur & Servo (Tengah Bawah Dalam) + Label di Bawah Luar -->
+              <g id="twinServoGroup" transform="translate(322, 198)">
+                <line x1="0" y1="14" x2="0" y2="54" stroke="var(--line)" stroke-width="2" />
+                <rect x="-18" y="52" width="36" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" />
+                <g id="twinEggTray" class="twin-egg-tray" transform="rotate(0)">
+                  <rect x="-88" y="-4" width="176" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" />
+                  <ellipse cx="-60" cy="-16" rx="10" ry="13" fill="var(--surface)" stroke="currentColor" stroke-width="1.5" />
+                  <ellipse cx="-30" cy="-16" rx="10" ry="13" fill="var(--surface)" stroke="currentColor" stroke-width="1.5" />
+                  <ellipse cx="0" cy="-16" rx="10" ry="13" fill="var(--surface)" stroke="currentColor" stroke-width="1.5" />
+                  <ellipse cx="30" cy="-16" rx="10" ry="13" fill="var(--surface)" stroke="currentColor" stroke-width="1.5" />
+                  <ellipse cx="60" cy="-16" rx="10" ry="13" fill="var(--surface)" stroke="currentColor" stroke-width="1.5" />
+                </g>
+              </g>
+              <line x1="322" y1="260" x2="322" y2="286" stroke="var(--line)" stroke-width="1" />
+              <text id="twinServoLabel" x="322" y="304" text-anchor="middle" class="twin-annot-text">Rak telur: Tengah 90°</text>
+
+              <!-- Tepi Pintu Kanan (Sensor LDR) + Label di Kanan Atas Luar -->
+              <g id="twinDoorGroup">
+                <line id="twinDoorEdge" x1="510" y1="70" x2="510" y2="246" stroke="var(--ok)" stroke-width="5" stroke-linecap="round" />
+                <line x1="514" y1="122" x2="548" y2="122" stroke="var(--line)" stroke-width="1" />
+                <text x="554" y="117" text-anchor="start" class="twin-annot-sub">Pintu (cahaya)</text>
+                <text id="twinAnnotLdr" x="554" y="132" text-anchor="start" class="twin-annot-text">Tertutup</text>
+              </g>
+
+              <!-- Sensor PIR & Titik Gerakan (Kanan Bawah Dalam) + Label di Kanan Bawah Luar -->
               <g id="twinPirGroup">
-                <path d="M446,196 A12,12 0 0,1 470,196 Z" fill="none" stroke="currentColor" stroke-width="1.5" />
-                <circle id="twinPirDot" cx="458" cy="192" r="4.5" fill="var(--text-2)" />
-                <line x1="470" y1="194" x2="536" y2="194" stroke="var(--line)" stroke-width="1" />
-                <text id="twinAnnotPir" x="540" y="198" class="twin-annot-text">PIR: NONAKTIF</text>
+                <path d="M454,220 A12,12 0 0,1 478,220 Z" fill="none" stroke="currentColor" stroke-width="1.5" />
+                <circle id="twinPirDot" cx="466" cy="216" r="4.5" fill="var(--text-2)" />
+                <line x1="478" y1="216" x2="548" y2="216" stroke="var(--line)" stroke-width="1" />
+                <text x="554" y="211" text-anchor="start" class="twin-annot-sub">Sensor gerak</text>
+                <text id="twinAnnotPir" x="554" y="226" text-anchor="start" class="twin-annot-text">Nonaktif</text>
               </g>
             </svg>
           </div>

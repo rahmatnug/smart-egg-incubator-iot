@@ -476,21 +476,19 @@ body {
 .twin-svg {
   width: 100%;
   height: auto;
-  max-height: 280px;
+  max-height: 360px;
   color: var(--text);
   display: block;
 }
 
 .twin-annot-text,
-.twin-annot-label,
 .twin-annot-sub {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   fill: var(--text);
 }
 
-.twin-annot-text { font-size: 11px; font-weight: 600; }
-.twin-annot-label { font-size: 10px; font-weight: 700; fill: var(--text-2); }
-.twin-annot-sub { font-size: 10px; fill: var(--text-2); }
+.twin-annot-text { font-size: 12px; font-weight: 600; }
+.twin-annot-sub { font-size: 11px; fill: var(--text-2); }
 
 .twin-egg-tray {
   transition: transform 0.25s ease;
@@ -993,8 +991,7 @@ body.esp32-offline #btnMuteAlarm {
   .rail-row { flex-direction: column; align-items: stretch; gap: 8px; }
   .rail-action { width: 100%; min-width: 0; }
   .chart-wrapper { height: 220px; }
-  .twin-annot-sub { display: none; }
-  .twin-annot-text { font-size: 9.5px; }
+  .twin-annot-text { font-size: 11px; }
   .btn, .btn-mode, .btn-toggle-manual, .btn-toggle-hatch, .btn-hatch-reset, .btn-hatch-reset-card, .btn-theme-toggle {
     min-height: 44px !important;
   }

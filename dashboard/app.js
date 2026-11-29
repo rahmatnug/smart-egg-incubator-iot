@@ -1,7 +1,7 @@
 /**
  * EGG-GUARD IoT - SMART EGG INCUBATOR DASHBOARD v2.0
  * Protocols: MQTT over WebSockets (wss://broker.emqx.io:8084/mqtt)
- * Features: Temperature Hysteresis, 3-Position Servo, Door Security (LDR), PIR Hatching Detection
+ * Hardware: ESP32 DevKit v4 (UTS Pinout: DHT22 GPIO 4, LDR GPIO 34, Relay Pemanas GPIO 18, Relay Kipas GPIO 27, Servo GPIO 13, PIR GPIO 14, Buzzer GPIO 17)
  * Charts: Chart.js Real-Time Dual Line Chart with Hysteresis Threshold Lines
  */
 
@@ -142,7 +142,7 @@ function initChart() {
   if (!chartCanvas) return;
   const ctx = chartCanvas.getContext('2d');
 
-  // Custom Plugin untuk Menggambar Garis Batas Ambang Hysteresis: 37.0°C & 38.5°C
+  // Custom Plugin untuk Menggambar Garis Batas Ambang Hysteresis: 37.0°C (Pemanas ON), 37.5°C (Pemanas OFF), 38.5°C (Kipas ON)
   const thresholdLinesPlugin = {
     id: 'thresholdLinesPlugin',
     afterDraw: (chart) => {
@@ -152,8 +152,9 @@ function initChart() {
       const ctx = chart.ctx;
       const chartArea = chart.chartArea;
       const thresholds = [
-        { val: 37.0, label: 'Batas Bawah 37.0°C (Heater ON)', color: '#F59E0B' },
-        { val: 38.5, label: 'Batas Atas 38.5°C (Kipas ON)', color: '#3B82F6' }
+        { val: 37.0, label: 'Pemanas ON (37.0°C)', color: '#F59E0B' },
+        { val: 37.5, label: 'Pemanas OFF (37.5°C)', color: '#10B981' },
+        { val: 38.5, label: 'Kipas ON (38.5°C)', color: '#3B82F6' }
       ];
 
       thresholds.forEach(t => {
@@ -412,7 +413,7 @@ function handleTelemetryMessage(jsonStr) {
 
   const temp = parseFloat(sensors.temperature);
   const hum = parseFloat(sensors.humidity);
-  const ldr = parseInt(sensors.ldr_raw, 10);
+  const ldr = (sensors.ldr_raw !== undefined) ? parseInt(sensors.ldr_raw, 10) : 1;
   const pirMotion = !!sensors.pir_motion;
 
   const heaterRelay = !!actuators.heater_relay;
@@ -433,13 +434,13 @@ function handleTelemetryMessage(jsonStr) {
   }
   lastState.mode = mode;
 
-  // 2. UPDATE KPI 1: SUHU (HYSTERESIS: 37.0 - 38.5°C)
+  // 2. UPDATE KPI 1: SUHU (HYSTERESIS UTS: 37.0 - 38.5°C)
   updateTempKPI(temp, systemState, sensorError);
 
   // 3. UPDATE KPI 2: KELEMBAPAN (IDEAL: 50% - 60%)
   updateHumKPI(hum, sensorError);
 
-  // 4. UPDATE KPI 3: KEAMANAN PINTU (LDR > 2500 ADC)
+  // 4. UPDATE KPI 3: KEAMANAN PINTU (LDR DIGITAL DO / ANALOG)
   updateDoorKPI(ldr, doorOpen);
 
   // 5. UPDATE KPI 4: MONITOR PENETASAN (PIR HC-SR501)
@@ -460,13 +461,13 @@ function handleTelemetryMessage(jsonStr) {
   // 9. LOG PERUBAHAN EVENT PENTING
   if (lastState.heater !== null && lastState.heater !== heaterRelay) {
     addActivityLog('HEATER', heaterRelay ? 'ON' : 'OFF',
-      heaterRelay ? `Relay pemanas aktif (Suhu: ${temp}°C < 37.0°C)` : `Relay pemanas mati (Suhu: ${temp}°C)`);
+      heaterRelay ? `Relay pemanas aktif (Suhu: ${temp}°C < 37.0°C)` : `Relay pemanas mati (Suhu: ${temp}°C >= 37.5°C)`);
   }
   lastState.heater = heaterRelay;
 
   if (lastState.fan !== null && lastState.fan !== coolingFan) {
     addActivityLog('FAN', coolingFan ? 'ON' : 'OFF',
-      coolingFan ? `Kipas pendingin DC aktif (Suhu: ${temp}°C > 38.5°C)` : `Kipas pendingin DC mati (Suhu stabil: ${temp}°C)`);
+      coolingFan ? `Kipas pendingin DC aktif (Suhu: ${temp}°C > 38.5°C)` : `Kipas pendingin DC mati (Suhu stabil: ${temp}°C <= 38.0°C)`);
   }
   lastState.fan = coolingFan;
 
@@ -478,9 +479,9 @@ function handleTelemetryMessage(jsonStr) {
 
   if (lastState.doorOpen !== null && lastState.doorOpen !== doorOpen) {
     if (doorOpen) {
-      addActivityLog('DOOR', 'TERBUKA', `PERINGATAN! Pintu inkubator terbuka (LDR: ${ldr} > 2500 ADC). Alarm berbunyi!`);
+      addActivityLog('DOOR', 'TERBUKA', `PERINGATAN! Pintu terbuka (LDR DO: ${ldr}). Buzzer alarm aktif!`);
     } else {
-      addActivityLog('DOOR', 'TERTUTUP', `Pintu inkubator telah ditutup kembali dengan aman (LDR: ${ldr} ADC).`);
+      addActivityLog('DOOR', 'TERTUTUP', `Pintu telah ditutup rapat kembali (LDR DO: ${ldr}). Sistem aman.`);
     }
   }
   lastState.doorOpen = doorOpen;
@@ -506,7 +507,7 @@ function updateTempKPI(temp, systemState, isError) {
     DOM.tempValue.textContent = 'ERR';
     DOM.tempBadge.textContent = 'ERROR';
     DOM.tempBadge.className = 'kpi-badge badge-danger';
-    DOM.tempDiagnostic.textContent = 'Sensor DHT22 gagal terbaca!';
+    DOM.tempDiagnostic.textContent = 'Sensor DHT22 gagal terbaca (Batas toleransi tercapai)';
     DOM.tempMeterFill.style.width = '0%';
     return;
   }
@@ -526,22 +527,23 @@ function updateTempKPI(temp, systemState, isError) {
     DOM.tempBadge.textContent = 'HEATING';
     DOM.tempBadge.className = 'kpi-badge badge-heating';
     DOM.tempMeterFill.className = 'meter-fill fill-amber';
-    DOM.tempDiagnostic.textContent = 'Suhu < 37.0°C, relay pemanas aktif';
+    DOM.tempDiagnostic.textContent = 'Suhu < 37.0°C, relay pemanas ON';
+  } else if (temp >= 37.0 && temp < 37.5) {
+    DOM.tempBadge.textContent = 'HEATING';
+    DOM.tempBadge.className = 'kpi-badge badge-heating';
+    DOM.tempMeterFill.className = 'meter-fill fill-amber';
+    DOM.tempDiagnostic.textContent = 'Pemanasan berlanjut hingga target 37.5°C';
   } else if (temp > 38.5) {
     DOM.tempBadge.textContent = 'COOLING';
     DOM.tempBadge.className = 'kpi-badge badge-cooling';
     DOM.tempMeterFill.className = 'meter-fill fill-blue';
-    DOM.tempDiagnostic.textContent = 'Suhu > 38.5°C, kipas pendingin aktif';
-  } else if (temp >= 38.0 && temp <= 38.5) {
-    DOM.tempBadge.textContent = 'STABIL (AMAN)';
-    DOM.tempBadge.className = 'kpi-badge badge-optimal';
-    DOM.tempMeterFill.className = 'meter-fill';
-    DOM.tempDiagnostic.textContent = 'Zona hysteresis aman: Pemanas & Kipas OFF';
+    DOM.tempDiagnostic.textContent = 'Suhu > 38.5°C, kipas pendingin ON';
   } else {
+    // 37.5°C s.d 38.5°C
     DOM.tempBadge.textContent = 'OPTIMAL';
     DOM.tempBadge.className = 'kpi-badge badge-optimal';
     DOM.tempMeterFill.className = 'meter-fill';
-    DOM.tempDiagnostic.textContent = 'Suhu dalam proses penyesuaian ideal';
+    DOM.tempDiagnostic.textContent = 'Zona aman ideal: Pemanas & Kipas OFF';
   }
 }
 
@@ -575,7 +577,12 @@ function updateHumKPI(hum, isError) {
 }
 
 function updateDoorKPI(ldr, doorOpen) {
-  DOM.doorValue.textContent = isNaN(ldr) ? '----' : ldr;
+  // Dukung format digital DO (0 atau 1) maupun format analog ADC
+  if (ldr === 0 || ldr === 1) {
+    DOM.doorValue.textContent = `DO: ${ldr}`;
+  } else {
+    DOM.doorValue.textContent = isNaN(ldr) ? '----' : `${ldr}`;
+  }
 
   if (doorOpen) {
     DOM.kpiDoorCard.classList.add('door-open');
@@ -584,7 +591,9 @@ function updateDoorKPI(ldr, doorOpen) {
     DOM.doorIcon.textContent = '🚨';
     DOM.doorStatusText.textContent = 'PINTU TERBUKA!';
     DOM.doorStatusText.style.color = '#EF4444';
-    DOM.doorDiagnostic.textContent = `Bahaya panas keluar! ADC ${ldr} > 2500`;
+    DOM.doorDiagnostic.textContent = (ldr === 0 || ldr === 1)
+      ? 'Sinyal DO: LOW (0) Cahaya Luar Masuk!'
+      : `Panas bocor keluar! Nilai ADC: ${ldr}`;
   } else {
     DOM.kpiDoorCard.classList.remove('door-open');
     DOM.doorBadge.textContent = 'AMAN';
@@ -592,7 +601,9 @@ function updateDoorKPI(ldr, doorOpen) {
     DOM.doorIcon.textContent = '🔒';
     DOM.doorStatusText.textContent = 'PINTU TERTUTUP (AMAN)';
     DOM.doorStatusText.style.color = '#10B981';
-    DOM.doorDiagnostic.textContent = `Ruang gelap/tertutup: ADC ${ldr} <= 2500`;
+    DOM.doorDiagnostic.textContent = (ldr === 0 || ldr === 1)
+      ? 'Sinyal DO: HIGH (1) Ruang Gelap Aman'
+      : `Ruang gelap/tertutup: ${ldr} ADC`;
   }
 }
 
@@ -613,7 +624,7 @@ function updateHatchKPI(pirMotion, chickHatched) {
     DOM.hatchIcon.textContent = '🥚';
     DOM.hatchStatusText.textContent = 'BELUM MENETAS';
     DOM.hatchStatusText.style.color = '#94A3B8';
-    DOM.hatchDiagnostic.textContent = 'Menunggu sinyal gerakan PIR HC-SR501';
+    DOM.hatchDiagnostic.textContent = 'Menunggu sinyal gerakan PIR GPIO 14';
     if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'none';
   }
 }
@@ -658,11 +669,11 @@ function updateActuatorsUI(heater, fan, servoAngle, servoPosition, buzzer, syste
   }
 
   // Buzzer Alarm
-  const isAlarmTriggered = buzzer || doorOpen || systemState === 'CRITICAL';
+  const isAlarmTriggered = buzzer || doorOpen || systemState === 'CRITICAL' || systemState === 'SENSOR_ERROR';
   if (isAlarmTriggered) {
     DOM.cardBuzzer.classList.add('active-alarm');
     if (buzzer) {
-      DOM.buzzerStatusText.textContent = doorOpen ? 'BUNYI! (PINTU TERBUKA)' : 'BUNYI! (1000Hz ALARM)';
+      DOM.buzzerStatusText.textContent = doorOpen ? 'BUNYI! (PINTU TERBUKA)' : 'BUNYI! (ALARM)';
       DOM.buzzerStatusText.style.color = '#EF4444';
     } else {
       DOM.buzzerStatusText.textContent = 'DI-MUTE SEMENTARA';
@@ -701,7 +712,7 @@ function updateAlertBanner(temp, doorOpen, sensorError, systemState) {
 
   let reasons = [];
   if (doorOpen) {
-    reasons.push('PINTU INKUBATOR TERBUKA! Udara dingin luar masuk.');
+    reasons.push('PINTU INKUBATOR TERBUKA! Udara luar masuk.');
   }
   if (sensorError) {
     reasons.push('Sensor DHT22 gagal membaca data suhu/kelembapan!');

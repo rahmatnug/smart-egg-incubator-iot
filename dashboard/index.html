@@ -60,7 +60,7 @@
         <div class="brand-titles">
           <div class="brand-title-wrap">
             <h1>EGG-GUARD IoT</h1>
-            <span class="version-tag">v2.0 · ESP32-01</span>
+            <span class="version-tag">v2.0 · ESP32 UTS</span>
           </div>
           <p class="brand-sub">Inkubator Telur Cerdas: Hysteresis, 3-Servo, PIR Hatching & Keamanan Pintu</p>
         </div>
@@ -95,7 +95,7 @@
         <!-- KPI 1: SUHU -->
         <div class="kpi-card" id="kpiTempCard">
           <div class="kpi-header">
-            <span class="kpi-title">Suhu Inkubator</span>
+            <span class="kpi-title">Suhu (DHT22 GPIO 4)</span>
             <span class="kpi-badge badge-optimal" id="tempBadge">OPTIMAL</span>
           </div>
           <div class="kpi-body">
@@ -116,7 +116,7 @@
             </div>
           </div>
           <div class="kpi-footer">
-            <span class="footer-label">Diagnosa:</span>
+            <span class="footer-label">Status Kontrol:</span>
             <span class="footer-val font-mono" id="tempDiagnostic">Suhu dalam batas ideal penetasan</span>
           </div>
         </div>
@@ -150,16 +150,16 @@
           </div>
         </div>
 
-        <!-- KPI 3: KEAMANAN PINTU (LDR) -->
+        <!-- KPI 3: KEAMANAN PINTU (LDR DO GPIO 34) -->
         <div class="kpi-card" id="kpiDoorCard">
           <div class="kpi-header">
-            <span class="kpi-title">Keamanan Pintu (LDR)</span>
+            <span class="kpi-title">Pintu (LDR GPIO 34)</span>
             <span class="kpi-badge badge-optimal" id="doorBadge">AMAN</span>
           </div>
           <div class="kpi-body">
             <div class="kpi-value-wrap">
-              <span class="kpi-value font-mono" id="doorValue">----</span>
-              <span class="kpi-unit">ADC</span>
+              <span class="kpi-value font-mono" id="doorValue">DO: 1</span>
+              <span class="kpi-unit">Sinyal</span>
             </div>
             <div class="kpi-status-display" id="doorStatusDisplay">
               <div class="status-icon-large" id="doorIcon">🔒</div>
@@ -167,15 +167,15 @@
             </div>
           </div>
           <div class="kpi-footer">
-            <span class="footer-label">Ambang Batas:</span>
-            <span class="footer-val font-mono" id="doorDiagnostic">ADC &gt; 2500 = Pintu Terbuka</span>
+            <span class="footer-label">Sensor Digital:</span>
+            <span class="footer-val font-mono" id="doorDiagnostic">DO: LOW (0) = Terbuka</span>
           </div>
         </div>
 
-        <!-- KPI 4: MONITOR PENETASAN (PIR) -->
+        <!-- KPI 4: MONITOR PENETASAN (PIR GPIO 14) -->
         <div class="kpi-card" id="kpiHatchCard">
           <div class="kpi-header">
-            <span class="kpi-title">Monitor Penetasan (PIR)</span>
+            <span class="kpi-title">Penetasan (PIR GPIO 14)</span>
             <span class="kpi-badge badge-normal" id="hatchBadge">MONITORING</span>
           </div>
           <div class="kpi-body">
@@ -191,8 +191,8 @@
             </div>
           </div>
           <div class="kpi-footer">
-            <span class="footer-label">Sensor:</span>
-            <span class="footer-val font-mono" id="hatchDiagnostic">PIR HC-SR501 GPIO 27</span>
+            <span class="footer-label">Sensor Gerak:</span>
+            <span class="footer-val font-mono" id="hatchDiagnostic">HC-SR501 GPIO 14</span>
           </div>
         </div>
       </section>
@@ -202,7 +202,7 @@
         <div class="card-box-header">
           <div class="card-box-title-wrap">
             <h2>Grafik Real-Time: Suhu & Kelembapan</h2>
-            <p class="subtitle">Garis threshold hysteresis 37.0°C (Heater ON) dan 38.5°C (Kipas ON)</p>
+            <p class="subtitle">Batas hysteresis: Pemanas (37.0°C - 37.5°C) & Kipas Pendingin (38.0°C - 38.5°C)</p>
           </div>
           <div class="chart-legend-custom">
             <span class="legend-item"><span class="legend-dot dot-temp"></span> Suhu (°C)</span>
@@ -220,7 +220,7 @@
         <div class="card-box-header">
           <div class="card-box-title-wrap">
             <h2>Panel Kontrol & Status Aktuator</h2>
-            <p class="subtitle">Monitoring hardware & interaksi perintah manual MQTT</p>
+            <p class="subtitle">Monitoring hardware ESP32 & kontrol manual via MQTT</p>
           </div>
           <div class="mode-toggle-group">
             <button id="btnModeAuto" class="btn btn-mode active" onclick="sendSetMode('AUTO')">AUTO</button>
@@ -235,9 +235,9 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
             </div>
             <div class="actuator-info">
-              <span class="actuator-title">Relay Pemanas (GPIO 26)</span>
+              <span class="actuator-title">Relay Pemanas (GPIO 18)</span>
               <span class="actuator-status-text font-mono" id="heaterStatusText">STANDBY / OFF</span>
-              <span class="actuator-desc">ON saat suhu &lt; 37.0°C (Hysteresis)</span>
+              <span class="actuator-desc">ON &lt; 37.0°C · OFF &gt;= 37.5°C</span>
             </div>
             <div class="actuator-state-badge badge-off" id="heaterBadge">OFF</div>
           </div>
@@ -248,9 +248,9 @@
               <svg id="fanIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 12c-2.5 0-4.5 2-4.5 4.5S9.5 21 12 21s4.5-2 4.5-4.5S14.5 12 12 12zm0 0c0-2.5 2-4.5 4.5-4.5S21 9.5 21 12s-2 4.5-4.5 4.5S12 14.5 12 12zm0 0c2.5 0 4.5-2 4.5-4.5S14.5 3 12 3 7.5 5 7.5 7.5 9.5 12 12 12zm0 0c0 2.5-2 4.5-4.5 4.5S3 14.5 3 12s2-4.5 4.5-4.5S12 9.5 12 12z" /></svg>
             </div>
             <div class="actuator-info">
-              <span class="actuator-title">Kipas DC (GPIO 14)</span>
+              <span class="actuator-title">Relay Kipas (GPIO 27)</span>
               <span class="actuator-status-text font-mono" id="fanStatusText">STANDBY / OFF</span>
-              <span class="actuator-desc">ON saat suhu &gt; 38.5°C</span>
+              <span class="actuator-desc">ON &gt; 38.5°C · OFF &lt;= 38.0°C</span>
             </div>
             <div class="actuator-state-badge badge-off" id="fanBadge">OFF</div>
           </div>
@@ -261,10 +261,10 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
             </div>
             <div class="actuator-info">
-              <span class="actuator-title">Servo MG90S 3-Posisi (GPIO 13)</span>
+              <span class="actuator-title">Servo MG90S (GPIO 13)</span>
               <div class="servo-pos-wrap">
                 <span class="actuator-status-text font-mono" id="servoAngleText">TENGAH 90°</span>
-                <span class="servo-periodic-note">(Periodik 10 detik sim)</span>
+                <span class="servo-periodic-note">(3-Posisi Siklus)</span>
               </div>
               <div class="servo-positions-indicator">
                 <span class="servo-pos-dot" id="servoPosLeft">KIRI 45°</span>
@@ -286,9 +286,9 @@
               <svg id="buzzerIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
             </div>
             <div class="actuator-info">
-              <span class="actuator-title">Buzzer & Alarm (GPIO 19, 25)</span>
+              <span class="actuator-title">Buzzer Alarm (GPIO 17)</span>
               <span class="actuator-status-text font-mono" id="buzzerStatusText">SENYAP (AMAN)</span>
-              <span class="actuator-desc">1000Hz saat pintu terbuka / suhu kritis</span>
+              <span class="actuator-desc">Aktif saat pintu terbuka / suhu abnormal</span>
             </div>
             <div class="actuator-action-wrap">
               <button id="btnMuteAlarm" class="btn btn-secondary" onclick="sendMuteAlarm()">
@@ -337,7 +337,7 @@
 
     <footer class="app-footer">
       <div class="footer-left">
-        <span>EGG-GUARD IoT v2.0</span> &bull; <span>Broker: broker.emqx.io (TCP: 1883 / WSS: 8084)</span>
+        <span>EGG-GUARD IoT v2.0 - UTS</span> &bull; <span>Broker: broker.emqx.io (TCP: 1883 / WSS: 8084)</span>
       </div>
       <div class="footer-right font-mono">
         Topic: <span class="badge-code">incubator/esp32-01/*</span>

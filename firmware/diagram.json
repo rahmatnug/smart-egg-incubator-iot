@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "author": "Smart Egg Incubator v2.0",
+  "author": "Smart Egg Incubator v2.0 - UTS",
   "editor": "wokwi",
   "parts": [
     {
@@ -15,7 +15,7 @@
       "id": "dht22",
       "top": -150,
       "left": -60,
-      "attrs": { "temperature": "37.8", "humidity": "55.4" }
+      "attrs": { "temperature": "37.2", "humidity": "56.0" }
     },
     {
       "type": "wokwi-photoresistor-sensor",
@@ -36,7 +36,14 @@
       "id": "relay",
       "top": 40,
       "left": -180,
-      "attrs": {}
+      "attrs": { "label": "Relay Pemanas (GPIO 18)" }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay_kipas",
+      "top": 360,
+      "left": -220,
+      "attrs": { "label": "Relay Kipas (GPIO 27)" }
     },
     {
       "type": "wokwi-servo",
@@ -55,29 +62,15 @@
     {
       "type": "wokwi-led",
       "id": "fan_led",
-      "top": 360,
-      "left": -80,
-      "attrs": { "color": "blue", "label": "Kipas Pendingin DC" }
+      "top": 420,
+      "left": -60,
+      "attrs": { "color": "blue", "label": "Indikator Kipas Pendingin" }
     },
     {
       "type": "wokwi-resistor",
       "id": "r_fan",
-      "top": 370,
-      "left": -140,
-      "attrs": { "value": "220" }
-    },
-    {
-      "type": "wokwi-led",
-      "id": "alarm_led",
-      "top": 300,
-      "left": 360,
-      "attrs": { "color": "red", "label": "LED Alarm Kritis" }
-    },
-    {
-      "type": "wokwi-resistor",
-      "id": "r_alarm",
-      "top": 310,
-      "left": 290,
+      "top": 430,
+      "left": -120,
       "attrs": { "value": "220" }
     },
     {
@@ -90,35 +83,36 @@
   ],
   "connections": [
     [ "esp:3V3", "dht22:VCC", "red", [ "v-30", "h-140" ] ],
-    [ "esp:15", "dht22:SDA", "green", [ "v-50", "h-120" ] ],
+    [ "esp:4", "dht22:SDA", "green", [ "v-40", "h-110" ] ],
     [ "esp:GND.1", "dht22:GND", "black", [ "v-20", "h-100" ] ],
 
     [ "esp:3V3", "ldr:VCC", "red", [ "h-50", "v90" ] ],
     [ "esp:GND.1", "ldr:GND", "black", [ "h-40", "v110" ] ],
-    [ "esp:34", "ldr:AO", "gold", [ "h-60", "v130" ] ],
+    [ "esp:34", "ldr:DO", "gold", [ "h-60", "v130" ] ],
 
     [ "esp:5V", "pir:VCC", "red", [ "v-70", "h-300" ] ],
     [ "esp:GND.1", "pir:GND", "black", [ "v-30", "h-280" ] ],
-    [ "esp:27", "pir:OUT", "darkorange", [ "v-50", "h-260" ] ],
+    [ "esp:14", "pir:OUT", "darkorange", [ "v-50", "h-260" ] ],
 
     [ "esp:5V", "relay:VCC", "red", [ "v-40", "h-260" ] ],
     [ "esp:GND.1", "relay:GND", "black", [ "h-40", "v-40" ] ],
-    [ "esp:26", "relay:IN", "orange", [ "h-50", "v-30" ] ],
+    [ "esp:18", "relay:IN", "orange", [ "h-50", "v-30" ] ],
 
-    [ "esp:14", "r_fan:1", "cyan", [ "h-40", "v190" ] ],
+    [ "esp:5V", "relay_kipas:VCC", "red", [ "v120", "h-260" ] ],
+    [ "esp:GND.1", "relay_kipas:GND", "black", [ "v100", "h-240" ] ],
+    [ "esp:27", "relay_kipas:IN", "cyan", [ "h-50", "v120" ] ],
+
+    [ "relay_kipas:NO", "r_fan:1", "cyan", [ "h20" ] ],
+    [ "esp:3V3", "relay_kipas:COM", "red", [ "v130", "h-200" ] ],
     [ "r_fan:2", "fan_led:A", "cyan", [ "h10" ] ],
-    [ "fan_led:C", "esp:GND.1", "black", [ "v-20", "h90" ] ],
+    [ "fan_led:C", "esp:GND.1", "black", [ "v-20", "h80" ] ],
 
     [ "esp:5V", "servo:V+", "red", [ "v-70", "h-40" ] ],
     [ "esp:GND.1", "servo:GND", "black", [ "v-80", "h-30" ] ],
     [ "esp:13", "servo:PWM", "purple", [ "v-60", "h-20" ] ],
 
-    [ "esp:19", "buzzer:1", "yellow", [ "h60", "v30" ] ],
+    [ "esp:17", "buzzer:1", "yellow", [ "h50", "v30" ] ],
     [ "buzzer:2", "esp:GND.2", "black", [ "v20", "h-120" ] ],
-
-    [ "esp:25", "r_alarm:1", "magenta", [ "h40", "v140" ] ],
-    [ "r_alarm:2", "alarm_led:A", "magenta", [ "h10" ] ],
-    [ "alarm_led:C", "esp:GND.2", "black", [ "v20", "h-120" ] ],
 
     [ "esp:5V", "lcd:VCC", "red", [ "v-70", "h140" ] ],
     [ "esp:GND.2", "lcd:GND", "black", [ "v-60", "h120" ] ],

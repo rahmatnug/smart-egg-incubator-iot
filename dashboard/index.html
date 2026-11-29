@@ -95,38 +95,14 @@
     </header>
 
     <main class="dashboard-grid">
-      <!-- AREA UTAMA: TWIN + SUHU (KIRI) & REL KONTROL (KANAN) -->
+      <!-- AREA UTAMA: DUA KOLOM (KIRI 58% TWIN, KANAN 42% DAFTAR BARIS ANGKA + KONTROL) -->
       <section class="workspace-grid">
-        <!-- KANVAS TWIN & SUHU UTAMA (SATU TINGKAT PANEL, TANPA KOTAK BERSARANG) -->
-        <div class="twin-panel surface-box" id="kpiTempCard">
+        <!-- KOLOM KIRI: TWIN PENAMPANG KOTAK -->
+        <div class="twin-panel surface-box" id="twinPanel">
           <div class="twin-panel-head">
-            <div class="twin-head-left">
-              <span class="section-label" id="tempTitleLabel">Suhu ruang inkubator</span>
-              <div class="temp-hero-readout">
-                <span class="temp-hero-number tabular-nums" id="tempValue">Belum ada data</span>
-                <span class="temp-hero-unit" id="tempUnitText">°C</span>
-                <span class="status-text-badge" id="tempBadge">Menunggu</span>
-                <span class="attention-pill hidden" id="tempStaleBadge">Data terakhir</span>
-              </div>
-            </div>
-            <div class="twin-head-right">
-              <span class="footer-val" id="tempDiagnostic">Target zona aman 37.0–38.5°C</span>
-            </div>
+            <span class="section-label">Penampang kotak inkubator</span>
           </div>
-
-          <div class="range-meter primary-meter">
-            <div class="meter-bar">
-              <div class="meter-target-zone" style="left: 50%; width: 15%;"></div>
-              <div class="meter-fill" id="tempMeterFill" style="width: 0%;"></div>
-            </div>
-            <div class="meter-scale tabular-nums">
-              <span>32.0°C</span>
-              <span class="scale-target">37.0–38.5°C</span>
-              <span>42.0°C</span>
-            </div>
-          </div>
-
-          <!-- DIGITAL TWIN SVG PENAMPANG INKUBATOR (LANGSUNG DI ATAS PERMUKAAN, TANPA BINGKAI GANDA) -->
+          <!-- DIGITAL TWIN SVG PENAMPANG INKUBATOR -->
           <div id="twinStage" class="twin-stage">
             <svg id="incubatorTwinSvg" class="twin-svg" viewBox="0 0 680 340" role="img" aria-label="Diagram penampang kotak inkubator telur">
               <rect x="135" y="56" width="375" height="204" rx="4" fill="none" stroke="currentColor" stroke-width="2" />
@@ -205,155 +181,191 @@
           </div>
         </div>
 
-        <!-- MODUL 4: REL KONTROL AKTUATOR -->
-        <section class="control-rail surface-box" id="controlSection">
-          <div class="rail-header">
-            <h2>Kontrol perangkat</h2>
-            <div class="mode-toggle-group">
-              <button id="btnModeAuto" class="btn btn-mode active" onclick="sendSetMode('AUTO')">AUTO</button>
-              <button id="btnModeManual" class="btn btn-mode" onclick="sendSetMode('MANUAL')">MANUAL</button>
-            </div>
-          </div>
-
-          <div id="manualReminderSlot" class="attention-pill manual-reminder hidden">
-            Otomatisasi dijeda (mode manual aktif)
-          </div>
-
-          <div class="rail-list">
-            <!-- Baris 1: Pemanas -->
-            <div class="rail-row" id="cardHeater">
-              <div class="rail-info">
-                <span class="rail-name" id="heaterTitleLabel">Pemanas</span>
-                <span class="actuator-status-text" id="heaterStatusText">Mati</span>
-                <span class="actuator-state-badge hidden" id="heaterBadge">OFF</span>
-                <span class="manual-lock-hint" id="heaterLockHint">Otomatis sesuai suhu</span>
-                <span class="cmd-feedback hidden" id="heaterFeedback"></span>
-              </div>
-              <div class="rail-action">
-                <button id="btnToggleHeater" class="btn-toggle-manual hidden" onclick="toggleManualHeater()">
-                  Nyalakan
-                </button>
-              </div>
-            </div>
-
-            <!-- Baris 2: Kipas -->
-            <div class="rail-row" id="cardFan">
-              <div class="rail-info">
-                <span class="rail-name" id="fanTitleLabel">Kipas pendingin</span>
-                <div class="fan-status-row">
-                  <svg id="fanIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="fan-static-svg" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 12c-2.5 0-4.5 2-4.5 4.5S9.5 21 12 21s4.5-2 4.5-4.5S14.5 12 12 12zm0 0c0-2.5 2-4.5 4.5-4.5S21 9.5 21 12s-2 4.5-4.5 4.5S12 14.5 12 12zm0 0c2.5 0 4.5-2 4.5-4.5S14.5 3 12 3 7.5 5 7.5 7.5 9.5 12 12 12zm0 0c0 2.5-2 4.5-4.5 4.5S3 14.5 3 12s2-4.5 4.5-4.5S12 9.5 12 12z" />
-                  </svg>
-                  <span class="actuator-status-text" id="fanStatusText">Mati</span>
-                  <span class="actuator-state-badge hidden" id="fanBadge">OFF</span>
+        <!-- KOLOM KANAN: DAFTAR BARIS ANGKA + KONTROL PERANGKAT -->
+        <div class="right-column surface-box">
+          <!-- DAFTAR BARIS PARAMETER -->
+          <section class="metrics-list" id="metricsStrip">
+            <!-- Baris 1: Suhu (angka terbesar) -->
+            <div class="metric-row metric-row-temp" id="kpiTempCard">
+              <div class="metric-row-top">
+                <span class="metric-label" id="tempTitleLabel">Suhu ruang inkubator</span>
+                <div class="metric-badges-inline">
+                  <span class="status-text-badge" id="tempBadge">Menunggu</span>
+                  <span class="attention-pill hidden" id="tempStaleBadge">Data terakhir</span>
                 </div>
-                <span class="manual-lock-hint" id="fanLockHint">Otomatis sesuai suhu</span>
-                <span class="cmd-feedback hidden" id="fanFeedback"></span>
               </div>
-              <div class="rail-action">
-                <button id="btnToggleFan" class="btn-toggle-manual hidden" onclick="toggleManualFan()">
-                  Nyalakan
-                </button>
+              <div class="temp-hero-readout">
+                <span class="temp-hero-number tabular-nums" id="tempValue">Belum ada data</span>
+                <span class="temp-hero-unit" id="tempUnitText">°C</span>
               </div>
-            </div>
-
-            <!-- Baris 3: Rak Telur -->
-            <div class="rail-row" id="cardServo">
-              <div class="rail-info">
-                <span class="rail-name" id="servoTitleLabel">Rak pembalik telur</span>
-                <span class="actuator-status-text tabular-nums" id="servoAngleText">Tengah 90°</span>
-                <div class="servo-positions-indicator">
-                  <span class="servo-pos-dot" id="servoPosLeft">Kiri 45°</span>
-                  <span class="servo-pos-dot active" id="servoPosCenter">Tengah 90°</span>
-                  <span class="servo-pos-dot" id="servoPosRight">Kanan 135°</span>
+              <div class="range-meter primary-meter">
+                <div class="meter-bar">
+                  <div class="meter-target-zone" style="left: 50%; width: 15%;"></div>
+                  <div class="meter-fill" id="tempMeterFill" style="width: 0%;"></div>
                 </div>
-                <span class="cmd-feedback hidden" id="servoFeedback"></span>
-              </div>
-              <div class="rail-action">
-                <button id="btnTurnServo" class="btn btn-secondary" onclick="sendTurnServo()">
-                  Putar rak
-                </button>
-              </div>
-            </div>
-
-            <!-- Baris 4: Alarm -->
-            <div class="rail-row rail-row-alarm" id="cardBuzzer">
-              <div class="rail-info">
-                <div class="rail-title-line">
-                  <span class="rail-name" id="buzzerTitleLabel">Alarm</span>
-                  <svg id="buzzerIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="buzzer-svg-status" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                  </svg>
+                <div class="meter-scale tabular-nums">
+                  <span>32.0°C</span>
+                  <span class="scale-target">37.0–38.5°C</span>
+                  <span>42.0°C</span>
                 </div>
-                <span class="actuator-status-text tabular-nums" id="buzzerStatusText">Senyap</span>
-                <span class="cmd-feedback hidden" id="buzzerFeedback"></span>
               </div>
-              <div class="rail-action">
-                <button id="btnMuteAlarm" class="btn btn-primary" onclick="sendMuteAlarm()">
-                  <span id="btnMuteAlarmText">Bisukan alarm (30 dtk)</span>
+              <span class="metric-note" id="tempDiagnostic">Target zona aman 37.0–38.5°C</span>
+            </div>
+
+            <!-- Baris 2: Kelembapan -->
+            <div class="metric-row" id="kpiHumCard">
+              <div class="metric-row-inline">
+                <div class="metric-row-left">
+                  <span class="metric-label" id="humTitleLabel">Kelembapan</span>
+                  <span class="metric-note" id="humDiagnostic">Target ideal 50–60%</span>
+                </div>
+                <div class="metric-row-right">
+                  <span class="metric-value tabular-nums" id="humValue">--.-</span>
+                  <span class="metric-unit">% RH</span>
+                  <span class="status-text-badge" id="humBadge">Menunggu</span>
+                </div>
+              </div>
+              <div class="range-meter">
+                <div class="meter-bar">
+                  <div class="meter-target-zone" style="left: 42.8%; width: 14.3%;"></div>
+                  <div class="meter-fill fill-cyan" id="humMeterFill" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Baris 3: Pintu (LDR) -->
+            <div class="metric-row" id="kpiDoorCard">
+              <div class="metric-row-inline" id="doorStatusDisplay">
+                <div class="metric-row-left">
+                  <span class="metric-label" id="doorTitleLabel">Pintu inkubator</span>
+                  <span class="metric-note" id="doorDiagnostic">Aktif saat lampu pemanas mati</span>
+                </div>
+                <div class="metric-row-right">
+                  <span class="metric-value" id="doorStatusText">Tertutup</span>
+                  <span class="status-indicator-box" id="doorIcon">Aman</span>
+                  <span class="status-text-badge hidden" id="doorBadge">Aman</span>
+                  <span class="metric-note tabular-nums hidden" id="doorValue">DO: 1</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Baris 4: Monitor Penetasan (PIR) -->
+            <div class="metric-row" id="kpiHatchCard">
+              <div class="metric-row-inline" id="hatchStatusDisplay">
+                <div class="metric-row-left">
+                  <span class="metric-label" id="hatchTitleLabel">Monitor penetasan</span>
+                  <span class="metric-note" id="hatchDiagnostic">Filter servo 5 dtk · konfirmasi 4 dtk</span>
+                </div>
+                <div class="metric-row-right">
+                  <span class="metric-value" id="hatchStatusText">Nonaktif</span>
+                  <span class="status-indicator-box" id="hatchIcon">Hari 1–17</span>
+                  <span class="status-text-badge hidden" id="hatchBadge">Nonaktif</span>
+                </div>
+              </div>
+              <div class="metric-actions-row">
+                <button id="btnToggleHatchMonitor" class="btn btn-secondary" onclick="toggleHatchMonitor()">
+                  <span class="toggle-dot" aria-hidden="true"></span>
+                  <span id="btnHatchMonitorText">Aktifkan monitoring</span>
                 </button>
+                <div class="hatch-action-wrap" id="hatchActionWrap" style="display:none;">
+                  <button class="btn btn-primary" onclick="sendResetHatch()">Reset status penetasan</button>
+                </div>
+                <span class="cmd-feedback hidden" id="hatchFeedback"></span>
               </div>
             </div>
-          </div>
-        </section>
-      </section>
+          </section>
 
-      <!-- BARIS ANGKA BIASA TANPA KARTU BERBINGKAI -->
-      <section class="metrics-strip" id="metricsStrip">
-        <!-- Kelembapan -->
-        <div class="metric-item" id="kpiHumCard">
-          <div class="metric-head">
-            <span class="metric-label" id="humTitleLabel">Kelembapan</span>
-            <span class="status-text-badge" id="humBadge">Menunggu</span>
-          </div>
-          <div class="metric-val-row">
-            <span class="metric-value tabular-nums" id="humValue">--.-</span>
-            <span class="metric-unit">% RH</span>
-          </div>
-          <div class="range-meter">
-            <div class="meter-bar">
-              <div class="meter-target-zone" style="left: 42.8%; width: 14.3%;"></div>
-              <div class="meter-fill fill-cyan" id="humMeterFill" style="width: 0%;"></div>
+          <!-- MODUL 4: KONTROL PERANGKAT (SATU BARIS PER PERANGKAT) -->
+          <section class="control-rail" id="controlSection">
+            <div class="rail-header">
+              <h2>Kontrol perangkat</h2>
+              <div class="mode-toggle-group">
+                <button id="btnModeAuto" class="btn btn-mode active" onclick="sendSetMode('AUTO')">AUTO</button>
+                <button id="btnModeManual" class="btn btn-mode" onclick="sendSetMode('MANUAL')">MANUAL</button>
+              </div>
             </div>
-          </div>
-          <span class="metric-note" id="humDiagnostic">Target ideal 50–60%</span>
-        </div>
 
-        <!-- Pintu (LDR) -->
-        <div class="metric-item" id="kpiDoorCard">
-          <div class="metric-head">
-            <span class="metric-label" id="doorTitleLabel">Pintu inkubator</span>
-            <span class="status-text-badge" id="doorBadge">Menunggu</span>
-          </div>
-          <div class="metric-val-row" id="doorStatusDisplay">
-            <span class="metric-value tabular-nums" id="doorStatusText">Tertutup</span>
-            <span class="status-indicator-box" id="doorIcon">Aman</span>
-          </div>
-          <span class="metric-note tabular-nums" id="doorValue">DO: 1</span>
-          <span class="metric-note" id="doorDiagnostic">Aktif saat lampu pemanas mati</span>
-        </div>
-
-        <!-- Monitor Penetasan (PIR) -->
-        <div class="metric-item" id="kpiHatchCard">
-          <div class="metric-head">
-            <span class="metric-label" id="hatchTitleLabel">Monitor penetasan</span>
-            <span class="status-text-badge" id="hatchBadge">Nonaktif</span>
-          </div>
-          <div class="metric-val-row" id="hatchStatusDisplay">
-            <span class="metric-value" id="hatchStatusText">Nonaktif (hari 1–17)</span>
-            <span class="status-indicator-box" id="hatchIcon">Siap</span>
-          </div>
-          <div class="metric-actions-row">
-            <button id="btnToggleHatchMonitor" class="btn btn-secondary" onclick="toggleHatchMonitor()">
-              <span class="toggle-dot" aria-hidden="true"></span>
-              <span id="btnHatchMonitorText">Aktifkan monitoring</span>
-            </button>
-            <div class="hatch-action-wrap" id="hatchActionWrap" style="display:none;">
-              <button class="btn btn-primary" onclick="sendResetHatch()">Reset status penetasan</button>
+            <div id="manualReminderSlot" class="attention-pill manual-reminder hidden">
+              Otomatisasi dijeda (mode manual aktif)
             </div>
-            <span class="cmd-feedback hidden" id="hatchFeedback"></span>
-          </div>
-          <span class="metric-note" id="hatchDiagnostic">Filter servo 5 dtk · konfirmasi 4 dtk</span>
+
+            <div class="rail-list">
+              <!-- Baris 1: Pemanas -->
+              <div class="rail-row" id="cardHeater">
+                <div class="rail-info">
+                  <span class="rail-name" id="heaterTitleLabel">Pemanas</span>
+                  <span class="actuator-status-text" id="heaterStatusText">Mati</span>
+                  <span class="actuator-state-badge hidden" id="heaterBadge">OFF</span>
+                  <span class="manual-lock-hint hidden" id="heaterLockHint">Otomatis sesuai suhu</span>
+                  <span class="cmd-feedback hidden" id="heaterFeedback"></span>
+                </div>
+                <div class="rail-action">
+                  <button id="btnToggleHeater" class="btn-toggle-manual hidden" onclick="toggleManualHeater()">
+                    Nyalakan
+                  </button>
+                </div>
+              </div>
+
+              <!-- Baris 2: Kipas -->
+              <div class="rail-row" id="cardFan">
+                <div class="rail-info">
+                  <span class="rail-name" id="fanTitleLabel">Kipas pendingin</span>
+                  <div class="fan-status-row">
+                    <svg id="fanIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="fan-static-svg" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 12c-2.5 0-4.5 2-4.5 4.5S9.5 21 12 21s4.5-2 4.5-4.5S14.5 12 12 12zm0 0c0-2.5 2-4.5 4.5-4.5S21 9.5 21 12s-2 4.5-4.5 4.5S12 14.5 12 12zm0 0c2.5 0 4.5-2 4.5-4.5S14.5 3 12 3 7.5 5 7.5 7.5 9.5 12 12 12zm0 0c0 2.5-2 4.5-4.5 4.5S3 14.5 3 12s2-4.5 4.5-4.5S12 9.5 12 12z" />
+                    </svg>
+                    <span class="actuator-status-text" id="fanStatusText">Mati</span>
+                    <span class="actuator-state-badge hidden" id="fanBadge">OFF</span>
+                  </div>
+                  <span class="manual-lock-hint hidden" id="fanLockHint">Otomatis sesuai suhu</span>
+                  <span class="cmd-feedback hidden" id="fanFeedback"></span>
+                </div>
+                <div class="rail-action">
+                  <button id="btnToggleFan" class="btn-toggle-manual hidden" onclick="toggleManualFan()">
+                    Nyalakan
+                  </button>
+                </div>
+              </div>
+
+              <!-- Baris 3: Rak Telur -->
+              <div class="rail-row" id="cardServo">
+                <div class="rail-info">
+                  <span class="rail-name" id="servoTitleLabel">Rak pembalik telur</span>
+                  <span class="actuator-status-text tabular-nums" id="servoAngleText">Tengah 90°</span>
+                  <div class="servo-positions-indicator">
+                    <span class="servo-pos-dot" id="servoPosLeft">Kiri 45°</span>
+                    <span class="servo-pos-dot active" id="servoPosCenter">Tengah 90°</span>
+                    <span class="servo-pos-dot" id="servoPosRight">Kanan 135°</span>
+                  </div>
+                  <span class="cmd-feedback hidden" id="servoFeedback"></span>
+                </div>
+                <div class="rail-action">
+                  <button id="btnTurnServo" class="btn btn-secondary" onclick="sendTurnServo()">
+                    Putar rak
+                  </button>
+                </div>
+              </div>
+
+              <!-- Baris 4: Alarm -->
+              <div class="rail-row rail-row-alarm" id="cardBuzzer">
+                <div class="rail-info">
+                  <div class="rail-title-line">
+                    <span class="rail-name" id="buzzerTitleLabel">Alarm</span>
+                    <svg id="buzzerIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="buzzer-svg-status" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                  </div>
+                  <span class="actuator-status-text tabular-nums" id="buzzerStatusText">Senyap</span>
+                  <span class="cmd-feedback hidden" id="buzzerFeedback"></span>
+                </div>
+                <div class="rail-action">
+                  <button id="btnMuteAlarm" class="btn btn-primary" onclick="sendMuteAlarm()">
+                    <span id="btnMuteAlarmText">Bisukan alarm (30 dtk)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
       </section>
 

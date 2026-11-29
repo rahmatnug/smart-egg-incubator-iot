@@ -324,9 +324,9 @@ body.esp32-offline #btnToggleHatchMonitor {
 
 .workspace-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-  gap: 18px;
-  align-items: stretch;
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+  gap: 20px;
+  align-items: start;
 }
 
 /* Satu tingkat panel tanpa kotak bersarang */
@@ -341,7 +341,58 @@ body.esp32-offline #btnToggleHatchMonitor {
 .twin-panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
+}
+
+.right-column {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.metrics-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.metric-row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.metric-row:first-child { padding-top: 0; }
+
+.metric-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.metric-badges-inline { display: flex; align-items: center; gap: 6px; }
+
+.metric-row-inline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.metric-row-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.metric-row-right { display: flex; align-items: baseline; gap: 6px; flex-shrink: 0; }
+
+.metric-row.door-open .metric-value { color: var(--danger); }
+.metric-row.chick-hatched .metric-value { color: var(--hatch); }
+
+.control-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
 }
 
 .twin-panel-head {
@@ -470,14 +521,13 @@ body.esp32-offline #btnToggleHatchMonitor {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
+  padding-top: 8px;
 }
 
 .twin-svg {
   width: 100%;
   height: auto;
-  max-height: 360px;
+  max-height: 440px;
   color: var(--text);
   display: block;
 }
@@ -894,28 +944,37 @@ body.esp32-offline .rail-action button { display: none !important; }
 /* ================= RESPONSIVE ================= */
 @media (max-width: 1024px) {
   .workspace-grid { grid-template-columns: minmax(0, 1fr); }
-  .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .metric-item { border-right: none; border-bottom: 1px solid var(--line); padding: 0 0 12px; }
-  .metric-item:last-child { border-bottom: none; padding-bottom: 0; }
   .raw-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 640px) {
   .app-container { padding: 12px; gap: 14px; }
   .workspace-grid { display: contents; }
-  #kpiTempCard { order: 1; }
-  #controlSection { order: 2; }
-  #chartSection { order: 3; }
-  #metricsStrip { order: 4; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  #cycleStripSlot { order: 5; }
-  #logsSection { order: 6; }
+  .right-column { display: contents; }
+  #controlSection {
+    order: 1;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  #twinPanel { order: 2; }
+  #metricsStrip {
+    order: 3;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  #chartSection { order: 4; }
+  #logsSection { order: 5; }
 
   .rail-list { display: flex; flex-direction: column; }
   .rail-row-alarm { order: -1; padding-top: 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
   .rail-row { flex-direction: column; align-items: stretch; gap: 8px; }
   .rail-action { width: 100%; min-width: 0; }
   .chart-wrapper { height: 220px; }
-  .btn, .btn-mode, .btn-toggle-manual, .btn-theme-toggle {
+  .btn, .btn-mode, .btn-toggle-manual, .btn-theme-toggle, .drawer-tab-btn {
     min-height: 44px !important;
   }
 }

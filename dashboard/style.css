@@ -1,61 +1,51 @@
 /* ============================================================
-   EGG-GUARD IoT v2.1 — INSTRUMENT PANEL DESIGN SYSTEM
-   Inspirasi: Alat Ukur Laboratorium Presisi & Panel Fisik
-   Latar: #0F172A | Permukaan: #1E293B | Border: 1px Solid #334155
-   Aksen Fungsional:
-     - Suhu Rendah / Pemanas: Amber (#F59E0B)
-     - Suhu Tinggi / Kipas:   Cyan (#22D3EE)
-     - Optimal / Aman:        Hijau (#34D399)
-     - Bahaya / Kritis:       Merah (#F87171)
-     - Penetasan:             Emas (#FBBF24)
+   EGG-GUARD IoT v2.1 — TOKEN WARNA NETRAL HANGAT (KERABANG & KERTAS)
    ============================================================ */
 
 :root {
-  /* Surface & Base */
-  --bg-main: #0F172A;
-  --bg-card: #1E293B;
-  --bg-card-alt: #162032;
-  --bg-card-hover: #243247;
-  --bg-surface-elevated: #1A2436;
-  --border-color: #334155;
-  --border-subtle: #243142;
-  --border-focus: #475569;
+  --bg: #16120E;
+  --surface: #1F1A15;
+  --line: #3A322A;
+  --text: #EDE6DA;
+  --text-2: #A89E8F;
+  --heat: #E8873A;
+  --cool: #6FB8C9;
+  --ok: #8DB36B;
+  --danger: #E5604D;
+  --hatch: #E9C46A;
 
-  /* Typography Colors (WCAG AA Compliance > 4.5:1) */
-  --text-primary: #E2E8F0;
-  --text-secondary: #94A3B8;
-  --text-muted: #64748B;
-  --text-white: #FFFFFF;
+  --surface-alt: #1A1511;
+  --heat-bg: rgba(232, 135, 58, 0.14);
+  --cool-bg: rgba(111, 184, 201, 0.14);
+  --ok-bg: rgba(141, 179, 107, 0.14);
+  --danger-bg: rgba(229, 96, 77, 0.16);
+  --hatch-bg: rgba(233, 196, 106, 0.14);
+  --btn-on-text: #16120E;
 
-  /* Strict Semantic Accents */
-  --color-amber: #F59E0B;
-  --color-amber-bg: rgba(245, 158, 11, 0.12);
-  --color-amber-border: rgba(245, 158, 11, 0.35);
+  --radius: 4px;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, monospace;
+}
 
-  --color-cyan: #22D3EE;
-  --color-cyan-bg: rgba(34, 211, 238, 0.12);
-  --color-cyan-border: rgba(34, 211, 238, 0.35);
+[data-theme="light"] {
+  --bg: #F3EEE4;
+  --surface: #FBF8F2;
+  --line: #D9D0C0;
+  --text: #231E18;
+  --text-2: #6B6254;
+  --heat: #B8530F;
+  --cool: #1F7A8C;
+  --ok: #4C7A2E;
+  --danger: #B3361F;
+  --hatch: #9A6B00;
 
-  --color-optimal: #34D399;
-  --color-optimal-bg: rgba(52, 211, 153, 0.12);
-  --color-optimal-border: rgba(52, 211, 153, 0.35);
-
-  --color-danger: #F87171;
-  --color-danger-bg: rgba(248, 113, 113, 0.14);
-  --color-danger-border: rgba(248, 113, 113, 0.45);
-
-  --color-gold: #FBBF24;
-  --color-gold-bg: rgba(251, 191, 36, 0.12);
-  --color-gold-border: rgba(251, 191, 36, 0.4);
-
-  /* Precise Corner Geometry: 4-6px Only */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-
-  /* Typography Scale */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', Consolas, Monaco, monospace;
+  --surface-alt: #EFE9DD;
+  --heat-bg: rgba(184, 83, 15, 0.1);
+  --cool-bg: rgba(31, 122, 140, 0.1);
+  --ok-bg: rgba(76, 122, 46, 0.1);
+  --danger-bg: rgba(179, 54, 31, 0.12);
+  --hatch-bg: rgba(154, 107, 0, 0.12);
+  --btn-on-text: #FBF8F2;
 }
 
 *, *::before, *::after {
@@ -70,29 +60,41 @@ html {
 }
 
 body {
-  background-color: var(--bg-main);
-  color: var(--text-primary);
+  background-color: var(--bg);
+  color: var(--text);
   font-family: var(--font-sans);
   line-height: 1.5;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Tabular Mono for all scientific & instrumentation data */
 .font-mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* ================= 1. DYNAMIC ALERT BANNERS ================= */
+:focus-visible {
+  outline: 2px solid var(--heat);
+  outline-offset: 2px;
+}
+
+/* Semantic text utility classes */
+.is-ok { color: var(--ok) !important; }
+.is-heat { color: var(--heat) !important; }
+.is-cool { color: var(--cool) !important; }
+.is-danger { color: var(--danger) !important; }
+.is-hatch { color: var(--hatch) !important; }
+.is-muted { color: var(--text-2) !important; }
+.is-normal { color: var(--text) !important; }
+
+/* ================= ALERT BANNERS ================= */
 .alert-banner {
-  background: #7F1D1D;
-  border-bottom: 2px solid var(--color-danger);
+  background: var(--danger);
+  color: #FFFFFF;
+  border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
   z-index: 1000;
-  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
 .alert-banner.hidden,
@@ -110,16 +112,11 @@ body {
   gap: 16px;
 }
 
-.alert-icon-wrap {
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  color: #FEE2E2;
-}
-
+.alert-icon-wrap,
 .alert-svg {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
 }
 
 .alert-text {
@@ -128,25 +125,14 @@ body {
   flex: 1;
 }
 
-.alert-text strong {
-  font-size: 0.95rem;
-  color: #FEF2F2;
-  letter-spacing: 0.02em;
-}
+.alert-text strong { font-size: 0.92rem; }
+.alert-text span { font-size: 0.82rem; opacity: 0.92; }
+.alert-actions { flex-shrink: 0; }
 
-.alert-text span {
-  font-size: 0.825rem;
-  color: #FCA5A5;
-}
-
-.alert-actions {
-  flex-shrink: 0;
-}
-
-/* Hatching Event Banner (Subtle Gold Lab Banner) */
 .hatch-banner {
-  background: #78350F;
-  border-bottom: 2px solid var(--color-gold);
+  background: var(--hatch-bg);
+  color: var(--text);
+  border-bottom: 2px solid var(--hatch);
   position: sticky;
   top: 0;
   z-index: 999;
@@ -154,38 +140,27 @@ body {
 
 .hatch-badge-icon {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  background: #92400E;
-  color: #FEF3C7;
+  background: var(--hatch);
+  color: #16120E;
   padding: 4px 8px;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--color-gold);
-  letter-spacing: 0.05em;
+  border-radius: var(--radius);
 }
 
 .btn-hatch-reset {
-  background: #92400E;
-  color: #FEF3C7;
-  border: 1px solid var(--color-gold);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--hatch);
   padding: 6px 14px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   cursor: pointer;
-  font-family: var(--font-sans);
   font-size: 0.8rem;
   font-weight: 600;
   min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.15s ease;
 }
 
-.btn-hatch-reset:hover {
-  background: #78350F;
-}
-
-/* ================= 2. MAIN LAYOUT CONTAINER ================= */
+/* ================= CONTAINER & HEADER ================= */
 .app-container {
   max-width: 1440px;
   margin: 0 auto;
@@ -195,22 +170,15 @@ body {
   gap: 20px;
 }
 
-/* ================= 3. HEADER ================= */
 .app-header {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
-}
-
-.header-brand {
-  display: flex;
-  align-items: center;
   gap: 14px;
 }
 
@@ -221,27 +189,25 @@ body {
 }
 
 .brand-title-wrap h1 {
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--text-white);
+  color: var(--text);
 }
 
 .version-tag {
-  background: var(--bg-card-alt);
-  color: var(--text-secondary);
+  background: var(--surface-alt);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 600;
   padding: 2px 6px;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--border-color);
-  letter-spacing: 0.05em;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
 }
 
 .brand-sub {
   font-size: 0.8rem;
-  color: var(--text-secondary);
+  color: var(--text-2);
   margin-top: 2px;
 }
 
@@ -260,10 +226,10 @@ body {
 }
 
 .status-pill {
-  background: var(--bg-card-alt);
-  border: 1px solid var(--border-color);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
   padding: 4px 10px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -277,60 +243,56 @@ body {
   display: inline-block;
 }
 
-.dot-green {
-  background-color: var(--color-optimal);
-}
+.dot-green { background-color: var(--ok); }
+.dot-amber { background-color: var(--heat); }
+.dot-red { background-color: var(--danger); }
+.dot-gray { background-color: var(--text-2); }
 
-.dot-amber {
-  background-color: var(--color-amber);
-}
-
-.dot-red {
-  background-color: var(--color-danger);
-}
-
-.dot-gray {
-  background-color: var(--text-muted);
-}
-
-.status-label {
-  color: var(--text-muted);
-  font-size: 0.75rem;
-}
-
-.status-val {
-  font-weight: 600;
-  color: var(--text-primary);
-}
+.status-label { color: var(--text-2); font-size: 0.75rem; }
+.status-val { font-weight: 600; color: var(--text); }
 
 .mode-pill {
-  border-color: rgba(52, 211, 153, 0.4);
-  background: var(--color-optimal-bg);
+  border-color: var(--ok);
+  background: var(--ok-bg);
 }
 
-.mode-badge-text {
-  color: var(--color-optimal);
+.mode-badge-text { color: var(--ok); }
+
+.btn-theme-toggle {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 12px;
+  min-height: 36px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.btn-theme-toggle:hover {
+  border-color: var(--text-2);
 }
 
 .header-meta {
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--text-2);
 }
 
 .header-meta .meta-val {
-  color: var(--text-secondary);
+  color: var(--text);
   font-weight: 600;
 }
 
-/* ================= 4. DASHBOARD GRID & KPI ================= */
+/* ================= DASHBOARD GRID & KPI ================= */
 .dashboard-grid {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-/* KPI SECTION HIERARCHY:
-   Desktop: Suhu (Dominan, 42% lebar) | Grup Sekunder (58% lebar, dibagi 3 kolom) */
 .kpi-layout-section {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 2fr);
@@ -346,26 +308,18 @@ body {
 }
 
 .kpi-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 16px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  position: relative;
-  transition: border-color 0.15s ease;
   min-width: 0;
 }
 
-.kpi-card:hover {
-  border-color: var(--border-focus);
-}
-
-/* Kartu Suhu Utama */
 .kpi-card-primary {
-  background: linear-gradient(180deg, #222E42 0%, #1E293B 100%);
-  border: 1px solid #475569;
+  border-color: var(--line);
   padding: 20px;
 }
 
@@ -386,15 +340,15 @@ body {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
-  color: var(--text-muted);
-  letter-spacing: 0.08em;
+  color: var(--text-2);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .kpi-title {
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--text);
 }
 
 .kpi-badge-wrap {
@@ -408,65 +362,31 @@ body {
   font-size: 0.7rem;
   font-weight: 700;
   padding: 3px 8px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   border: 1px solid transparent;
 }
 
-.badge-optimal {
-  background: var(--color-optimal-bg);
-  color: var(--color-optimal);
-  border-color: var(--color-optimal-border);
-}
+.badge-optimal { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+.badge-heating { background: var(--heat-bg); color: var(--heat); border-color: var(--heat); }
+.badge-cooling { background: var(--cool-bg); color: var(--cool); border-color: var(--cool); }
+.badge-danger, .badge-critical { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+.badge-off { background: var(--surface-alt); color: var(--text-2); border-color: var(--line); }
+.badge-hatched { background: var(--hatch-bg); color: var(--hatch); border-color: var(--hatch); }
 
-.badge-heating {
-  background: var(--color-amber-bg);
-  color: var(--color-amber);
-  border-color: var(--color-amber-border);
-}
-
-.badge-cooling {
-  background: var(--color-cyan-bg);
-  color: var(--color-cyan);
-  border-color: var(--color-cyan-border);
-}
-
-.badge-danger,
-.badge-critical {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-  border-color: var(--color-danger-border);
-}
-
-.badge-off {
-  background: var(--bg-card-alt);
-  color: var(--text-muted);
-  border-color: var(--border-color);
-}
-
-.badge-hatched {
-  background: var(--color-gold-bg);
-  color: var(--color-gold);
-  border-color: var(--color-gold-border);
-}
-
-/* Stale Data Indicator Pill */
 .stale-pill {
   font-family: var(--font-mono);
   font-size: 0.65rem;
   font-weight: 700;
   padding: 2px 6px;
-  border-radius: var(--radius-xs);
-  background: rgba(148, 163, 184, 0.15);
-  color: #CBD5E1;
-  border: 1px solid #64748B;
-  letter-spacing: 0.04em;
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  color: var(--text-2);
+  border: 1px solid var(--line);
 }
 
-.stale-pill.hidden {
-  display: none !important;
-}
+.stale-pill.hidden { display: none !important; }
 
 .kpi-body {
   margin: 6px 0 14px 0;
@@ -481,41 +401,37 @@ body {
   gap: 8px;
 }
 
-/* Suhu: Angka terbesar di layar */
 .primary-value-wrap .kpi-value {
-  font-size: 3.6rem;
+  font-size: 3.5rem;
   font-weight: 700;
-  color: var(--text-white);
+  color: var(--text);
   line-height: 0.95;
-  letter-spacing: -0.02em;
 }
 
 .primary-value-wrap .kpi-unit {
-  font-size: 1.4rem;
+  font-size: 1.3rem;
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--text-2);
 }
 
-/* Nilai kartu sekunder */
 .kpi-card-sub .kpi-value {
-  font-size: 2.2rem;
+  font-size: 2.1rem;
   font-weight: 700;
-  color: var(--text-white);
+  color: var(--text);
   line-height: 1;
 }
 
 .kpi-card-sub .kpi-unit {
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--text-2);
 }
 
-/* Status Displays (Door & Hatch) */
 .kpi-status-display {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 0;
+  padding: 6px 0;
 }
 
 .status-indicator-box {
@@ -524,113 +440,82 @@ body {
   font-size: 0.72rem;
   font-weight: 700;
   padding: 2px 8px;
-  border-radius: var(--radius-xs);
-  background: var(--bg-card-alt);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
-  letter-spacing: 0.05em;
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  color: var(--text-2);
+  border: 1px solid var(--line);
 }
 
 .status-text-large {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--text);
 }
 
-/* Door & Hatch State Highlighting: 1px Solid Lines, NO BLUR GLOW */
 .kpi-card.door-open {
-  border-color: var(--color-danger);
-  background: rgba(127, 29, 29, 0.15);
+  border-color: var(--danger);
+  background: var(--danger-bg);
 }
 
 .kpi-card.door-open .status-indicator-box {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-  border-color: var(--color-danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger);
 }
 
 .kpi-card.chick-hatched {
-  border-color: var(--color-gold);
-  background: rgba(120, 53, 15, 0.15);
+  border-color: var(--hatch);
+  background: var(--hatch-bg);
 }
 
 .kpi-card.chick-hatched .status-indicator-box {
-  background: var(--color-gold-bg);
-  color: var(--color-gold);
-  border-color: var(--color-gold-border);
+  background: var(--hatch-bg);
+  color: var(--hatch);
+  border-color: var(--hatch);
 }
 
-/* Hatch action wrap & reset button */
-.hatch-toggle-wrap {
-  width: 100%;
-}
-
-.btn-toggle-hatch {
+.btn-toggle-hatch,
+.btn-hatch-reset-card {
   width: 100%;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 600;
   padding: 8px 12px;
   min-height: 44px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   cursor: pointer;
-  transition: all 0.15s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: var(--bg-card-alt);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
+  background: var(--surface-alt);
+  color: var(--text-2);
+  border: 1px solid var(--line);
 }
 
 .btn-toggle-hatch.active {
-  background: var(--color-gold-bg);
-  color: var(--color-gold);
-  border-color: var(--color-gold-border);
+  background: var(--hatch-bg);
+  color: var(--hatch);
+  border-color: var(--hatch);
 }
 
 .btn-toggle-hatch .toggle-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--text-muted);
-  display: inline-block;
-  transition: background-color 0.15s ease;
+  background: var(--text-2);
 }
 
 .btn-toggle-hatch.active .toggle-dot {
-  background: var(--color-gold);
-}
-
-.hatch-action-wrap {
-  width: 100%;
+  background: var(--hatch);
 }
 
 .btn-hatch-reset-card {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  background: #92400E;
-  color: #FEF3C7;
-  border: 1px solid var(--color-gold);
-  padding: 8px 12px;
-  min-height: 44px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-family: var(--font-sans);
-  font-size: 0.78rem;
-  font-weight: 600;
-  transition: background-color 0.15s ease;
+  background: var(--hatch-bg);
+  color: var(--text);
+  border-color: var(--hatch);
 }
 
-.btn-hatch-reset-card:hover {
-  background: #78350F;
-}
-
-/* Progress bar inside KPI */
 .range-meter {
   display: flex;
   flex-direction: column;
@@ -640,10 +525,10 @@ body {
 .meter-bar {
   position: relative;
   height: 8px;
-  background: #0B1120;
-  border-radius: var(--radius-xs);
+  background: var(--bg);
+  border-radius: var(--radius);
   overflow: hidden;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--line);
 }
 
 .primary-meter .meter-bar {
@@ -653,42 +538,33 @@ body {
 .meter-fill {
   height: 100%;
   width: 0%;
-  background: var(--color-optimal);
-  border-radius: var(--radius-xs);
-  transition: width 0.3s ease, background-color 0.3s ease;
+  background: var(--ok);
+  transition: width 0.15s ease, background-color 0.15s ease;
 }
 
-.fill-cyan {
-  background: var(--color-cyan);
-}
-
-.fill-amber {
-  background: var(--color-amber);
-}
+.fill-cyan { background: var(--cool); }
+.fill-amber { background: var(--heat); }
 
 .meter-target-zone {
   position: absolute;
   top: 0;
   height: 100%;
-  background: rgba(52, 211, 153, 0.2);
-  border-left: 1px dashed var(--color-optimal);
-  border-right: 1px dashed var(--color-optimal);
+  background: var(--ok-bg);
+  border-left: 1px dashed var(--ok);
+  border-right: 1px dashed var(--ok);
 }
 
 .meter-scale {
   display: flex;
   justify-content: space-between;
   font-size: 0.68rem;
-  color: var(--text-muted);
+  color: var(--text-2);
 }
 
-.scale-target {
-  color: var(--color-optimal);
-  font-weight: 600;
-}
+.scale-target { color: var(--ok); font-weight: 600; }
 
 .kpi-footer {
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--line);
   padding-top: 10px;
   display: flex;
   justify-content: space-between;
@@ -698,14 +574,9 @@ body {
   min-width: 0;
 }
 
-.footer-label {
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  flex-shrink: 0;
-}
-
+.footer-label { color: var(--text-2); font-size: 0.72rem; flex-shrink: 0; }
 .footer-val {
-  color: var(--text-secondary);
+  color: var(--text);
   font-weight: 500;
   text-align: right;
   overflow: hidden;
@@ -714,11 +585,11 @@ body {
   min-width: 0;
 }
 
-/* ================= 5. CARD BOX CONTAINER ================= */
+/* ================= CARD BOX & CHART ================= */
 .card-box {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 20px;
   min-width: 0;
 }
@@ -728,28 +599,22 @@ body {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 18px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border-subtle);
+  gap: 14px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
 
 .card-box-title-wrap h2 {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: var(--text-white);
-  letter-spacing: -0.01em;
+  color: var(--text);
 }
 
 .card-box-title-wrap .subtitle {
   font-size: 0.78rem;
-  color: var(--text-secondary);
+  color: var(--text-2);
   margin-top: 2px;
-}
-
-/* ================= 6. CHART SECTION ================= */
-.chart-section {
-  position: relative;
 }
 
 .chart-legend-custom {
@@ -758,83 +623,47 @@ body {
   gap: 14px;
   flex-wrap: wrap;
   font-size: 0.75rem;
-  color: var(--text-secondary);
+  color: var(--text-2);
   font-family: var(--font-mono);
 }
 
-.legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 12px; height: 4px; border-radius: 1px; display: inline-block; }
+.swatch-temp { background-color: var(--heat); }
+.swatch-hum { background-color: var(--cool); }
+.swatch-zone { background-color: var(--ok-bg); border: 1px dashed var(--ok); height: 8px; width: 14px; }
 
-.legend-swatch {
-  width: 12px;
-  height: 4px;
-  border-radius: 1px;
-  display: inline-block;
-}
+.chart-wrapper { position: relative; height: 290px; width: 100%; }
 
-.swatch-temp {
-  background-color: var(--color-amber);
-}
-
-.swatch-hum {
-  background-color: var(--color-cyan);
-}
-
-.swatch-zone {
-  background-color: rgba(52, 211, 153, 0.25);
-  border: 1px dashed var(--color-optimal);
-  height: 8px;
-  width: 14px;
-}
-
-.chart-wrapper {
-  position: relative;
-  height: 300px;
-  width: 100%;
-}
-
-/* ================= 7. ACTUATOR CONTROL PANEL ================= */
-.mode-control-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.control-header-label {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
+/* ================= ACTUATOR PANEL ================= */
+.mode-control-wrap { display: flex; align-items: center; gap: 10px; }
+.control-header-label { font-size: 0.75rem; color: var(--text-2); font-weight: 500; }
 
 .mode-toggle-group {
   display: flex;
-  background: var(--bg-card-alt);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 2px;
   gap: 2px;
 }
 
 .btn-mode {
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-2);
   border: none;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 600;
   padding: 6px 14px;
   min-height: 44px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius);
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
 .btn-mode.active {
-  background: var(--color-optimal);
-  color: #0B1120;
+  background: var(--ok);
+  color: var(--btn-on-text);
   font-weight: 700;
 }
 
@@ -845,220 +674,124 @@ body {
 }
 
 .actuator-card {
-  background: var(--bg-card-alt);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 16px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 14px;
-  transition: border-color 0.15s ease;
   min-width: 0;
 }
 
-.actuator-top-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.actuator-device-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.actuator-id {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  letter-spacing: 0.05em;
-}
-
-.actuator-title {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--text-white);
-}
+.actuator-top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.actuator-device-info { display: flex; flex-direction: column; gap: 2px; }
+.actuator-id { font-family: var(--font-mono); font-size: 0.65rem; font-weight: 700; color: var(--text-2); }
+.actuator-title { font-size: 0.88rem; font-weight: 600; color: var(--text); }
 
 .actuator-state-badge {
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 700;
   padding: 2px 8px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius);
   border: 1px solid transparent;
 }
 
-.actuator-state-badge.badge-on {
-  background: var(--color-optimal-bg);
-  color: var(--color-optimal);
-  border-color: var(--color-optimal-border);
-}
+.actuator-state-badge.badge-on { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+.actuator-state-badge.badge-off { background: var(--surface); color: var(--text-2); border-color: var(--line); }
 
-.actuator-state-badge.badge-off {
-  background: #243142;
-  color: var(--text-muted);
-  border-color: var(--border-color);
-}
+.actuator-body { display: flex; flex-direction: column; gap: 4px; }
+.fan-status-row { display: flex; align-items: center; gap: 8px; }
+.fan-static-svg { width: 20px; height: 20px; color: var(--cool); flex-shrink: 0; }
+.buzzer-svg-status { width: 20px; height: 20px; color: var(--text-2); }
+.actuator-card.active-alarm .buzzer-svg-status { color: var(--danger); }
+.actuator-status-text { font-size: 1.02rem; font-weight: 700; color: var(--text); }
+.actuator-desc { font-size: 0.7rem; color: var(--text-2); }
+.servo-periodic-note { font-size: 0.65rem; color: var(--text-2); }
 
-.actuator-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.fan-status-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.fan-static-svg {
-  width: 20px;
-  height: 20px;
-  color: var(--color-cyan);
-  flex-shrink: 0;
-}
-
-.buzzer-svg-status {
-  width: 20px;
-  height: 20px;
-  color: var(--text-muted);
-}
-
-.actuator-card.active-alarm .buzzer-svg-status {
-  color: var(--color-danger);
-}
-
-.actuator-status-text {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--text-white);
-}
-
-.actuator-desc {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-}
-
-/* Servo Position Specifics */
-.servo-periodic-note {
-  font-size: 0.65rem;
-  color: var(--text-muted);
-  letter-spacing: 0.04em;
-}
-
-.servo-positions-indicator {
-  display: flex;
-  gap: 4px;
-  margin-top: 6px;
-}
-
+.servo-positions-indicator { display: flex; gap: 4px; margin-top: 6px; }
 .servo-pos-dot {
   font-family: var(--font-mono);
   font-size: 0.65rem;
   font-weight: 600;
   padding: 3px 6px;
-  border-radius: var(--radius-xs);
-  background: #1A2436;
-  color: var(--text-muted);
-  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-2);
+  border: 1px solid var(--line);
   flex: 1;
   text-align: center;
 }
 
 .servo-pos-dot.active {
-  background: rgba(139, 92, 246, 0.2);
-  color: #C4B5FD;
-  border-color: rgba(139, 92, 246, 0.6);
+  background: var(--heat-bg);
+  color: var(--heat);
+  border-color: var(--heat);
   font-weight: 700;
 }
 
-/* State Styling Active: 1px Solid Lines without infinite pulses */
-.actuator-card.active-heater {
-  border-color: var(--color-amber);
-}
+.actuator-card.active-heater { border-color: var(--heat); }
+.actuator-card.active-fan { border-color: var(--cool); }
+.actuator-card.active-alarm { border-color: var(--danger); }
 
-.actuator-card.active-fan {
-  border-color: var(--color-cyan);
-}
+.actuator-action-wrap { display: flex; flex-direction: column; gap: 4px; }
 
-.actuator-card.active-alarm {
-  border-color: var(--color-danger);
-}
-
-.actuator-action-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* Manual Actuator Controls (Touch Target >= 44px) */
 .btn-toggle-manual {
   font-family: var(--font-sans);
   font-size: 0.78rem;
   font-weight: 600;
   padding: 8px 12px;
   min-height: 44px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   cursor: pointer;
-  transition: all 0.15s ease;
   width: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
 }
 
 .btn-toggle-manual:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
-  background: #1A2436 !important;
-  color: #64748B !important;
-  border-color: #243142 !important;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--surface-alt),
+    var(--surface-alt) 6px,
+    var(--surface) 6px,
+    var(--surface) 12px
+  ) !important;
+  color: var(--text-2) !important;
+  border-color: var(--line) !important;
 }
 
 .btn-toggle-manual.btn-turn-on {
-  background: var(--color-optimal-bg);
-  color: var(--color-optimal);
-  border-color: var(--color-optimal-border);
-}
-
-.btn-toggle-manual.btn-turn-on:hover:not(:disabled) {
-  background: rgba(52, 211, 153, 0.2);
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: var(--ok);
 }
 
 .btn-toggle-manual.btn-turn-off {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-  border-color: var(--color-danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger);
 }
 
-.btn-toggle-manual.btn-turn-off:hover:not(:disabled) {
-  background: rgba(248, 113, 113, 0.22);
-}
-
-/* High Contrast Clear Indication for Auto Lock */
 .manual-lock-hint {
   display: block;
   font-family: var(--font-mono);
   font-size: 0.68rem;
-  color: var(--text-muted);
+  color: var(--text-2);
   text-align: center;
 }
 
-.manual-lock-hint.unlocked {
-  color: var(--color-optimal);
-  font-weight: 600;
-}
+.manual-lock-hint.unlocked { color: var(--ok); font-weight: 600; }
 
-/* ================= 8. STANDARD BUTTONS (MIN HEIGHT 44px) ================= */
+/* ================= BUTTONS ================= */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -1069,47 +802,35 @@ body {
   font-weight: 600;
   padding: 8px 14px;
   min-height: 44px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
   width: 100%;
 }
 
-.btn-icon {
-  width: 16px;
-  height: 16px;
-}
+.btn-icon { width: 16px; height: 16px; }
 
 .btn-secondary {
-  background: #243142;
-  color: var(--text-primary);
-  border-color: var(--border-color);
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
 }
 
-.btn-secondary:hover {
-  background: #334155;
-  border-color: #475569;
-}
+.btn-secondary:hover { border-color: var(--text-2); }
 
 .btn-danger-action {
-  background: #7F1D1D;
-  color: #FEE2E2;
-  border-color: var(--color-danger);
-}
-
-.btn-danger-action:hover {
-  background: #991B1B;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: var(--danger);
 }
 
 .btn-danger-mute {
-  background: #991B1B;
-  color: #FFFFFF;
-  border: 1px solid var(--color-danger);
+  background: var(--surface);
+  color: var(--danger);
+  border: 1px solid var(--surface);
   padding: 6px 14px;
   min-height: 44px;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-sans);
+  border-radius: var(--radius);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
@@ -1118,71 +839,41 @@ body {
   gap: 8px;
 }
 
-.btn-danger-mute:hover {
-  background: #B91C1C;
-}
-
 .btn-ghost {
   background: transparent;
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
+  color: var(--text-2);
+  border: 1px solid var(--line);
   width: auto;
   padding: 6px 14px;
   min-height: 44px;
   font-size: 0.75rem;
 }
 
-.btn-ghost:hover {
-  background: var(--bg-card-alt);
-  color: var(--text-primary);
-  border-color: var(--border-focus);
-}
+.btn-ghost:hover { color: var(--text); border-color: var(--text-2); }
 
-/* ================= 9. TERMINAL STYLE ACTIVITY LOG ================= */
-.log-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.log-counter {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
+/* ================= LOG TABLE ================= */
+.log-controls { display: flex; align-items: center; gap: 12px; }
+.log-counter { font-size: 0.72rem; color: var(--text-2); }
 
 .table-responsive {
   max-height: 280px;
   overflow-y: auto;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: #0B1120;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
 }
 
-.table-responsive::-webkit-scrollbar {
-  width: 6px;
-}
-
-.table-responsive::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: var(--radius-xs);
-}
-
-.log-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.78rem;
-  text-align: left;
-}
+.log-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; text-align: left; }
 
 .log-table th {
-  background: #162032;
-  color: var(--text-secondary);
+  background: var(--surface-alt);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -1190,100 +881,40 @@ body {
 
 .log-table td {
   padding: 7px 12px;
-  border-bottom: 1px solid #1E293B;
-  color: var(--text-primary);
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
   font-size: 0.76rem;
 }
 
-.log-table tr:hover td {
-  background: rgba(255, 255, 255, 0.02);
-}
-
-.log-table .time-cell {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-}
+.log-table .time-cell { color: var(--text-2); font-family: var(--font-mono); }
 
 .log-badge {
   font-family: var(--font-mono);
   font-size: 0.65rem;
   font-weight: 700;
   padding: 2px 6px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius);
   display: inline-block;
-  letter-spacing: 0.04em;
 }
 
-.log-badge-servo {
-  background: rgba(139, 92, 246, 0.2);
-  color: #C4B5FD;
-}
+.log-badge-servo { background: var(--surface-alt); color: var(--text); border: 1px solid var(--line); }
+.log-badge-heater { background: var(--heat-bg); color: var(--heat); }
+.log-badge-fan { background: var(--cool-bg); color: var(--cool); }
+.log-badge-alarm { background: var(--danger-bg); color: var(--danger); }
+.log-badge-mqtt { background: var(--ok-bg); color: var(--ok); }
+.log-badge-mode { background: var(--surface-alt); color: var(--text-2); }
+.log-badge-door { background: var(--danger-bg); color: var(--danger); }
+.log-badge-hatch { background: var(--hatch-bg); color: var(--hatch); }
 
-.log-badge-heater {
-  background: var(--color-amber-bg);
-  color: var(--color-amber);
-}
+.empty-row td { padding: 24px 12px; }
+.text-center { text-align: center; }
+.text-muted { color: var(--text-2); }
 
-.log-badge-fan {
-  background: var(--color-cyan-bg);
-  color: var(--color-cyan);
-}
-
-.log-badge-alarm {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-}
-
-.log-badge-mqtt {
-  background: var(--color-optimal-bg);
-  color: var(--color-optimal);
-}
-
-.log-badge-mode {
-  background: #243142;
-  color: var(--text-secondary);
-}
-
-.log-badge-door {
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-}
-
-.log-badge-hatch {
-  background: var(--color-gold-bg);
-  color: var(--color-gold);
-}
-
-.empty-row td {
-  padding: 24px 12px;
-}
-
-.text-center {
-  text-align: center;
-}
-
-.text-muted {
-  color: var(--text-muted);
-}
-
-/* ================= 10. STALE DATA STYLING (OFFLINE STATE) ================= */
-/* When ESP32 is OFFLINE, dim live readouts and mark as stale */
-body.esp32-offline .kpi-value {
-  color: #64748B !important;
-}
-
-body.esp32-offline .meter-fill {
-  opacity: 0.35 !important;
-}
-
-body.esp32-offline #tempStaleBadge {
-  display: inline-block !important;
-}
-
-body.esp32-offline .actuator-status-text {
-  color: #64748B !important;
-}
-
+/* ================= STALE OFFLINE STATE ================= */
+body.esp32-offline .kpi-value { color: var(--text-2) !important; opacity: 0.55; }
+body.esp32-offline .meter-fill { opacity: 0.35 !important; }
+body.esp32-offline #tempStaleBadge { display: inline-block !important; }
+body.esp32-offline .actuator-status-text { color: var(--text-2) !important; opacity: 0.6; }
 body.esp32-offline .btn-toggle-manual,
 body.esp32-offline #btnTurnServo,
 body.esp32-offline #btnMuteAlarm {
@@ -1291,127 +922,54 @@ body.esp32-offline #btnMuteAlarm {
   opacity: 0.4;
 }
 
-/* ================= 11. FOOTER ================= */
+/* ================= FOOTER ================= */
 .app-footer {
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--line);
   padding: 14px 4px 4px 4px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--text-2);
   flex-wrap: wrap;
   gap: 12px;
 }
 
 .badge-code {
-  background: #1A2436;
-  color: var(--color-cyan);
+  background: var(--surface-alt);
+  color: var(--cool);
   padding: 2px 6px;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
 }
 
-/* ================= 12. RESPONSIVE & MOBILE 1-COLUMN ================= */
-/* Tablet Breakpoint (768px - 1024px) */
+/* ================= RESPONSIVE ================= */
 @media (max-width: 1024px) {
-  .kpi-layout-section {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .actuator-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .kpi-layout-section { grid-template-columns: minmax(0, 1fr); }
+  .actuator-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .app-container { padding: 12px; gap: 14px; }
+  .app-header { flex-direction: column; align-items: flex-start; padding: 14px; }
+  .header-status-panel { align-items: flex-start; width: 100%; }
+  .kpi-layout-section { display: contents; }
+  .kpi-card-primary { order: 1; padding: 16px; }
+  .primary-value-wrap .kpi-value { font-size: 2.7rem; }
+  #controlSection { order: 2; }
+  .actuator-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  #chartSection { order: 3; }
+  .chart-wrapper { height: 240px; }
+  .kpi-secondary-group { order: 4; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  #logsSection { order: 5; }
+  .btn, .btn-mode, .btn-toggle-manual, .btn-toggle-hatch, .btn-hatch-reset, .btn-hatch-reset-card, .btn-theme-toggle {
+    min-height: 44px !important;
   }
 }
 
-/* Mobile Breakpoint (<= 640px)
-   Urutan spesifik DESIGN.md:
-   1. Banner bahaya (sticky top)
-   2. Suhu (order 1)
-   3. Panel Status Aktuator (order 2)
-   4. Tombol Mute Alarm (di dalam panel aktuator)
-   5. Grafik (order 3)
-   6. Kartu lain: Kelembapan, Pintu, Penetasan (order 4)
-   7. Log aktivitas (order 5)
-*/
-@media (max-width: 640px) {
-  .app-container {
-    padding: 12px;
-    gap: 14px;
-  }
-
-  .app-header {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 14px;
-  }
-
-  .header-status-panel {
-    align-items: flex-start;
-    width: 100%;
-  }
-
-  .status-pill-group {
-    width: 100%;
-  }
-
-  /* Flexbox order sorting on mobile */
-  .dashboard-grid {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .kpi-layout-section {
-    display: contents;
-  }
-
-  /* 1. Suhu pertama */
-  .kpi-card-primary {
-    order: 1;
-    padding: 16px;
-  }
-
-  .primary-value-wrap .kpi-value {
-    font-size: 2.8rem;
-  }
-
-  /* 2. Kartu Pendukung di bawah grafik */
-  .kpi-secondary-group {
-    order: 4;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  /* 3. Panel Aktuator urutan kedua */
-  #controlSection {
-    order: 2;
-  }
-
-  .actuator-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  /* 4. Grafik urutan ketiga */
-  #chartSection {
-    order: 3;
-  }
-
-  .chart-wrapper {
-    height: 240px;
-  }
-
-  /* 5. Log urutan kelima */
-  #logsSection {
-    order: 5;
-  }
-
-  /* All mobile buttons minimum 44px */
-  .btn,
-  .btn-mode,
-  .btn-toggle-manual,
-  .btn-toggle-hatch,
-  .btn-hatch-reset,
-  .btn-hatch-reset-card {
-    min-height: 44px !important;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

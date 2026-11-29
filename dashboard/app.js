@@ -142,6 +142,7 @@ const DOM = {
 
 // ================= INITIALIZATION =================
 document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
   initChart();
   initMQTT();
 
@@ -151,10 +152,26 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ================= CHART SETUP (Chart.js) =================
+function getThemeColors() {
+  const styles = getComputedStyle(document.documentElement);
+  return {
+    heat: styles.getPropertyValue('--heat').trim() || '#E8873A',
+    cool: styles.getPropertyValue('--cool').trim() || '#6FB8C9',
+    ok: styles.getPropertyValue('--ok').trim() || '#8DB36B',
+    line: styles.getPropertyValue('--line').trim() || '#3A322A',
+    text: styles.getPropertyValue('--text').trim() || '#EDE6DA',
+    text2: styles.getPropertyValue('--text-2').trim() || '#A89E8F',
+    surface: styles.getPropertyValue('--surface').trim() || '#1F1A15',
+    bg: styles.getPropertyValue('--bg').trim() || '#16120E',
+    okBg: styles.getPropertyValue('--ok-bg').trim() || 'rgba(141, 179, 107, 0.14)'
+  };
+}
+
 function initChart() {
   const chartCanvas = document.getElementById('telemetryChart');
   if (!chartCanvas) return;
   const ctx = chartCanvas.getContext('2d');
+  const tc = getThemeColors();
 
   // Custom Plugin untuk Menggambar Zona Shaded Hysteresis (37.0°C - 38.5°C) & Garis Ambang Batas
   const hysteresisZonePlugin = {
@@ -165,6 +182,7 @@ function initChart() {
 
       const ctx = chart.ctx;
       const chartArea = chart.chartArea;
+      const colors = getThemeColors();
 
       const yTop = yAxis.getPixelForValue(38.5);
       const yBottom = yAxis.getPixelForValue(37.0);
@@ -172,13 +190,13 @@ function initChart() {
       if (yTop !== undefined && yBottom !== undefined) {
         ctx.save();
         // Shaded Hysteresis Area
-        ctx.fillStyle = 'rgba(52, 211, 153, 0.08)';
+        ctx.fillStyle = colors.okBg;
         ctx.fillRect(chartArea.left, yTop, chartArea.right - chartArea.left, yBottom - yTop);
 
         // Border Atas 38.5°C (Kipas ON)
         ctx.beginPath();
         ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = '#22D3EE';
+        ctx.strokeStyle = colors.cool;
         ctx.lineWidth = 1;
         ctx.moveTo(chartArea.left, yTop);
         ctx.lineTo(chartArea.right, yTop);
@@ -187,20 +205,20 @@ function initChart() {
         // Border Bawah 37.0°C (Pemanas ON)
         ctx.beginPath();
         ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = '#F59E0B';
+        ctx.strokeStyle = colors.heat;
         ctx.lineWidth = 1;
         ctx.moveTo(chartArea.left, yBottom);
         ctx.lineTo(chartArea.right, yBottom);
         ctx.stroke();
 
         // Label teks di sisi kanan
-        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.font = '10px "IBM Plex Mono", "JetBrains Mono", monospace';
         ctx.textAlign = 'right';
 
-        ctx.fillStyle = '#22D3EE';
+        ctx.fillStyle = colors.cool;
         ctx.fillText('38.5°C Kipas Aktif', chartArea.right - 6, yTop - 4);
 
-        ctx.fillStyle = '#F59E0B';
+        ctx.fillStyle = colors.heat;
         ctx.fillText('37.0°C Pemanas Aktif', chartArea.right - 6, yBottom + 12);
 
         ctx.restore();
@@ -216,24 +234,24 @@ function initChart() {
         {
           label: 'Suhu (°C)',
           data: [],
-          borderColor: '#F59E0B',
+          borderColor: tc.heat,
           backgroundColor: 'transparent',
           borderWidth: 2,
           pointRadius: 2.5,
           pointHoverRadius: 5,
-          pointBackgroundColor: '#F59E0B',
+          pointBackgroundColor: tc.heat,
           tension: 0.25,
           yAxisID: 'yTemp'
         },
         {
           label: 'Kelembapan (%)',
           data: [],
-          borderColor: '#22D3EE',
+          borderColor: tc.cool,
           backgroundColor: 'transparent',
           borderWidth: 1.8,
           pointRadius: 2.5,
           pointHoverRadius: 5,
-          pointBackgroundColor: '#22D3EE',
+          pointBackgroundColor: tc.cool,
           tension: 0.25,
           yAxisID: 'yHum'
         }
@@ -250,22 +268,22 @@ function initChart() {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#0F172A',
-          titleColor: '#F8FAFC',
-          bodyColor: '#94A3B8',
-          borderColor: '#334155',
+          backgroundColor: tc.surface,
+          titleColor: tc.text,
+          bodyColor: tc.text2,
+          borderColor: tc.line,
           borderWidth: 1,
           padding: 8,
           displayColors: true,
-          bodyFont: { family: "'JetBrains Mono', monospace", size: 11 }
+          bodyFont: { family: "'IBM Plex Mono', 'JetBrains Mono', monospace", size: 11 }
         }
       },
       scales: {
         x: {
-          grid: { color: 'rgba(51, 65, 85, 0.25)' },
+          grid: { color: tc.line },
           ticks: {
-            color: '#64748B',
-            font: { family: "'JetBrains Mono', monospace", size: 10 }
+            color: tc.text2,
+            font: { family: "'IBM Plex Mono', 'JetBrains Mono', monospace", size: 10 }
           }
         },
         yTemp: {
@@ -273,17 +291,17 @@ function initChart() {
           position: 'left',
           min: 32,
           max: 42,
-          grid: { color: 'rgba(51, 65, 85, 0.25)' },
+          grid: { color: tc.line },
           ticks: {
-            color: '#F59E0B',
-            font: { family: "'JetBrains Mono', monospace", size: 10 },
+            color: tc.heat,
+            font: { family: "'IBM Plex Mono', 'JetBrains Mono', monospace", size: 10 },
             callback: (val) => val.toFixed(1) + '°C'
           },
           title: {
             display: true,
             text: 'Suhu (°C)',
-            color: '#F59E0B',
-            font: { weight: 'bold', size: 10, family: "'JetBrains Mono', monospace" }
+            color: tc.heat,
+            font: { weight: 'bold', size: 10, family: "'IBM Plex Mono', 'JetBrains Mono', monospace" }
           }
         },
         yHum: {
@@ -293,21 +311,48 @@ function initChart() {
           max: 85,
           grid: { drawOnChartArea: false },
           ticks: {
-            color: '#22D3EE',
-            font: { family: "'JetBrains Mono', monospace", size: 10 },
+            color: tc.cool,
+            font: { family: "'IBM Plex Mono', 'JetBrains Mono', monospace", size: 10 },
             callback: (val) => val.toFixed(0) + '%'
           },
           title: {
             display: true,
             text: 'Kelembapan (%)',
-            color: '#22D3EE',
-            font: { weight: 'bold', size: 10, family: "'JetBrains Mono', monospace" }
+            color: tc.cool,
+            font: { weight: 'bold', size: 10, family: "'IBM Plex Mono', 'JetBrains Mono', monospace" }
           }
         }
       }
     },
     plugins: [hysteresisZonePlugin]
   });
+}
+
+function updateChartTheme() {
+  if (!telemetryChart) return;
+  const tc = getThemeColors();
+  const dsTemp = telemetryChart.data.datasets[0];
+  const dsHum = telemetryChart.data.datasets[1];
+  dsTemp.borderColor = tc.heat;
+  dsTemp.pointBackgroundColor = tc.heat;
+  dsHum.borderColor = tc.cool;
+  dsHum.pointBackgroundColor = tc.cool;
+
+  const opts = telemetryChart.options;
+  opts.plugins.tooltip.backgroundColor = tc.surface;
+  opts.plugins.tooltip.titleColor = tc.text;
+  opts.plugins.tooltip.bodyColor = tc.text2;
+  opts.plugins.tooltip.borderColor = tc.line;
+
+  opts.scales.x.grid.color = tc.line;
+  opts.scales.x.ticks.color = tc.text2;
+  opts.scales.yTemp.grid.color = tc.line;
+  opts.scales.yTemp.ticks.color = tc.heat;
+  opts.scales.yTemp.title.color = tc.heat;
+  opts.scales.yHum.ticks.color = tc.cool;
+  opts.scales.yHum.title.color = tc.cool;
+
+  telemetryChart.update('none');
 }
 
 function updateChart(timeLabel, temp, hum) {
@@ -642,7 +687,7 @@ function updateDoorKPI(ldr, doorOpen) {
     DOM.doorBadge.className = 'kpi-badge badge-danger';
     DOM.doorIcon.textContent = 'BUKA';
     DOM.doorStatusText.textContent = 'PINTU TERBUKA (PERIKSA)';
-    DOM.doorStatusText.style.color = '#F87171';
+    DOM.doorStatusText.className = 'status-text-large font-mono is-danger';
     DOM.doorDiagnostic.textContent = (ldr === 0 || ldr === 1)
       ? 'Sinyal DO: LOW (0) Cahaya Luar Masuk'
       : `Panas bocor keluar, nilai ADC: ${ldr}`;
@@ -652,7 +697,7 @@ function updateDoorKPI(ldr, doorOpen) {
     DOM.doorBadge.className = 'kpi-badge badge-optimal';
     DOM.doorIcon.textContent = 'TUTUP';
     DOM.doorStatusText.textContent = 'PINTU TERTUTUP (AMAN)';
-    DOM.doorStatusText.style.color = '#34D399';
+    DOM.doorStatusText.className = 'status-text-large font-mono is-ok';
     DOM.doorDiagnostic.textContent = (ldr === 0 || ldr === 1)
       ? 'Sinyal DO: HIGH (1) Ruang Inkubator Rapat'
       : `Ruang tertutup rapat, nilai ADC: ${ldr}`;
@@ -678,7 +723,7 @@ function updateHatchKPI(pirMotion, chickHatched, hatchMonitorEnabled) {
     DOM.hatchBadge.className = 'kpi-badge badge-off';
     DOM.hatchIcon.textContent = 'SIAP';
     DOM.hatchStatusText.textContent = 'NONAKTIF (HARI 1-17)';
-    DOM.hatchStatusText.style.color = '#94A3B8';
+    DOM.hatchStatusText.className = 'status-text-large font-mono is-muted';
     DOM.hatchDiagnostic.textContent = 'PIR dinonaktifkan pada masa pengeraman biasa';
     if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'none';
   } else {
@@ -689,7 +734,7 @@ function updateHatchKPI(pirMotion, chickHatched, hatchMonitorEnabled) {
       DOM.hatchBadge.className = 'kpi-badge badge-hatched';
       DOM.hatchIcon.textContent = 'PIR AKTIF';
       DOM.hatchStatusText.textContent = 'TERDETEKSI MENETAS';
-      DOM.hatchStatusText.style.color = '#FBBF24';
+      DOM.hatchStatusText.className = 'status-text-large font-mono is-hatch';
       DOM.hatchDiagnostic.textContent = 'Gerakan terkonfirmasi berkelanjutan > 4 detik';
       if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'block';
     } else {
@@ -698,7 +743,7 @@ function updateHatchKPI(pirMotion, chickHatched, hatchMonitorEnabled) {
       DOM.hatchBadge.className = pirMotion ? 'kpi-badge badge-heating' : 'kpi-badge badge-optimal';
       DOM.hatchIcon.textContent = 'PANTAU';
       DOM.hatchStatusText.textContent = 'MONITORING (HARI 18-21)';
-      DOM.hatchStatusText.style.color = '#34D399';
+      DOM.hatchStatusText.className = 'status-text-large font-mono is-ok';
       DOM.hatchDiagnostic.textContent = 'Filter servo 5s · Konfirmasi gerakan 4s';
       if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'none';
     }
@@ -785,23 +830,23 @@ function updateActuatorsUI(heater, fan, servoAngle, servoPosition, buzzer, syste
   if (isAlarmTriggered || alarmMuted) {
     DOM.cardBuzzer.classList.add('active-alarm');
     if (alarmMuted) {
-      const sisaStr = muteRemaining > 0 ? `DIBISUKAN (${muteRemaining} dtk lagi)` : 'DIBISUKAN (30 dtk)';
+      const sisaStr = muteRemaining > 0 ? `Alarm dibisukan, ${muteRemaining} dtk lagi` : 'Alarm dibisukan, 30 dtk';
       DOM.buzzerStatusText.textContent = sisaStr;
-      DOM.buzzerStatusText.style.color = '#F59E0B';
+      DOM.buzzerStatusText.className = 'actuator-status-text font-mono is-heat';
       if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = muteRemaining > 0 ? `Bisu (${muteRemaining}s)` : 'Bisu Aktif';
     } else if (buzzer) {
       DOM.buzzerStatusText.textContent = doorOpen ? 'BUNYI (PINTU TERBUKA)' : 'BUNYI (ALARM BAHAYA)';
-      DOM.buzzerStatusText.style.color = '#F87171';
+      DOM.buzzerStatusText.className = 'actuator-status-text font-mono is-danger';
       if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = 'Bisukan Alarm (30s)';
     } else {
       DOM.buzzerStatusText.textContent = 'SENYAP (AMAN)';
-      DOM.buzzerStatusText.style.color = '#E2E8F0';
+      DOM.buzzerStatusText.className = 'actuator-status-text font-mono is-normal';
       if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = 'Bisukan Alarm (30s)';
     }
   } else {
     DOM.cardBuzzer.classList.remove('active-alarm');
     DOM.buzzerStatusText.textContent = 'SENYAP (AMAN)';
-    DOM.buzzerStatusText.style.color = '#E2E8F0';
+    DOM.buzzerStatusText.className = 'actuator-status-text font-mono is-normal';
     if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = 'Bisukan Alarm (30s)';
   }
 }
@@ -974,3 +1019,44 @@ window.toggleManualFan = toggleManualFan;
 window.toggleHatchMonitor = toggleHatchMonitor;
 window.sendResetHatch = sendResetHatch;
 window.clearActivityLogs = clearActivityLogs;
+
+// ================= THEME MANAGER (DARK / LIGHT) =================
+function applyTheme(theme) {
+  const isLight = (theme === 'light');
+  if (isLight) {
+    document.documentElement.setAttribute('data-theme', 'light');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  const btn = document.getElementById('btnThemeToggle');
+  if (btn) {
+    btn.textContent = isLight ? 'Tema: Terang' : 'Tema: Gelap';
+  }
+  updateChartTheme();
+}
+
+function initTheme() {
+  let saved = null;
+  try {
+    saved = localStorage.getItem('eggguard_theme');
+  } catch (e) {
+    saved = null;
+  }
+  const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  const initialTheme = saved || (prefersLight ? 'light' : 'dark');
+  applyTheme(initialTheme);
+
+  const btn = document.getElementById('btnThemeToggle');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      const next = current === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+      try {
+        localStorage.setItem('eggguard_theme', next);
+      } catch (e) {
+        // Abaikan jika localStorage tidak tersedia
+      }
+    });
+  }
+}

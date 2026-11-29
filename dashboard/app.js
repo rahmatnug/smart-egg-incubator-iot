@@ -142,10 +142,12 @@ const DOM = {
 
 // ================= INITIALIZATION =================
 document.addEventListener('DOMContentLoaded', () => {
+  document.body.classList.add('no-telemetry', 'esp32-offline');
   initTheme();
   initCycleStrip();
   initChart();
   initMQTT();
+  updateConnectionSummary('connecting');
 
   if (DOM.bannerMuteBtn) {
     DOM.bannerMuteBtn.addEventListener('click', sendMuteAlarm);
@@ -396,6 +398,7 @@ function initMQTT() {
       console.log('[MQTT] Terhubung ke Broker EMQX');
       DOM.brokerStatusText.textContent = 'EMQX Online';
       DOM.brokerDot.className = 'status-dot dot-green';
+      updateConnectionSummary(lastState.deviceOnline ? 'online' : 'waiting');
 
       addActivityLog('MQTT', 'CONNECTED', 'Terhubung ke broker wss://broker.emqx.io:8084/mqtt');
 
@@ -418,23 +421,50 @@ function initMQTT() {
       console.error('[MQTT Error]', err);
       DOM.brokerStatusText.textContent = 'Error';
       DOM.brokerDot.className = 'status-dot dot-red';
+      updateConnectionSummary('broker_error');
     });
 
     mqttClient.on('offline', () => {
       DOM.brokerStatusText.textContent = 'Offline';
       DOM.brokerDot.className = 'status-dot dot-red';
       markDeviceOffline();
+      updateConnectionSummary('broker_error');
     });
 
     mqttClient.on('reconnect', () => {
       DOM.brokerStatusText.textContent = 'Menyambung Ulang...';
       DOM.brokerDot.className = 'status-dot dot-amber';
+      updateConnectionSummary('connecting');
     });
 
   } catch (err) {
     console.error('[MQTT Init Gagal]', err);
     DOM.brokerStatusText.textContent = 'Inisialisasi Gagal';
     DOM.brokerDot.className = 'status-dot dot-red';
+    updateConnectionSummary('broker_error');
+  }
+}
+
+function updateConnectionSummary(state) {
+  const textEl = document.getElementById('connectionCombinedText');
+  const dotEl = document.getElementById('connectionCombinedDot');
+  if (!textEl || !dotEl) return;
+
+  const lastTime = (DOM.lastSeenTime && DOM.lastSeenTime.textContent) ? DOM.lastSeenTime.textContent : '--:--:--';
+  const hasTime = lastTime && lastTime !== '--:--:--';
+
+  if (state === 'online') {
+    dotEl.className = 'status-dot dot-green';
+    textEl.textContent = hasTime ? `Terhubung · ${lastTime}` : 'Terhubung';
+  } else if (state === 'broker_error') {
+    dotEl.className = 'status-dot dot-red';
+    textEl.textContent = hasTime ? `Broker terputus · terakhir ${lastTime}` : 'Broker terputus';
+  } else if (state === 'waiting' || state === 'offline') {
+    dotEl.className = 'status-dot dot-amber';
+    textEl.textContent = hasTime ? `Menunggu ESP32 · terakhir ${lastTime}` : 'Menunggu ESP32';
+  } else {
+    dotEl.className = 'status-dot dot-amber';
+    textEl.textContent = 'Menghubungkan...';
   }
 }
 
@@ -443,16 +473,22 @@ function markDeviceOffline() {
   document.body.classList.add('esp32-offline');
   DOM.deviceStatusText.textContent = 'ESP32 OFFLINE';
   DOM.deviceDot.className = 'status-dot dot-red';
+  updateConnectionSummary('offline');
   const staleBadge = document.getElementById('tempStaleBadge');
+  const lastTime = (DOM.lastSeenTime && DOM.lastSeenTime.textContent) ? DOM.lastSeenTime.textContent : '--:--:--';
   if (staleBadge) {
-    const lastTime = (DOM.lastSeenTime && DOM.lastSeenTime.textContent) ? DOM.lastSeenTime.textContent : '--:--:--';
-    staleBadge.textContent = `data terakhir ${lastTime}`;
+    staleBadge.textContent = lastTime !== '--:--:--' ? `data terakhir ${lastTime}` : 'belum ada data';
   }
   const statusSentence = document.getElementById('statusSentence');
+  const statusReason = document.getElementById('statusReason');
   if (statusSentence) {
-    const lastTime = (DOM.lastSeenTime && DOM.lastSeenTime.textContent) ? DOM.lastSeenTime.textContent : '--:--:--';
-    statusSentence.textContent = `ESP32 offline. Menampilkan data terakhir ${lastTime}.`;
-    statusSentence.className = 'status-sentence is-muted';
+    statusSentence.textContent = 'ESP32 tidak merespons.';
+    statusSentence.className = 'status-sentence is-danger';
+  }
+  if (statusReason) {
+    statusReason.textContent = lastTime !== '--:--:--'
+      ? `Menampilkan data terakhir pukul ${lastTime}. Cek daya, Wi-Fi, dan broker.`
+      : 'Cek daya ESP32, koneksi Wi-Fi, dan broker MQTT.';
   }
   if (lastState.deviceOnline !== false) {
     addActivityLog('MQTT', 'OFFLINE', 'ESP32 terputus dari jaringan (LWT: OFFLINE)');
@@ -468,6 +504,7 @@ function handleStatusMessage(statusStr) {
     document.body.classList.remove('esp32-offline');
     DOM.deviceStatusText.textContent = 'ESP32 ONLINE';
     DOM.deviceDot.className = 'status-dot dot-green';
+    updateConnectionSummary('online');
     if (lastState.deviceOnline !== true) {
       addActivityLog('MQTT', 'ONLINE', 'ESP32 terhubung dan siap beroperasi (LWT: ONLINE)');
       lastState.deviceOnline = true;
@@ -492,12 +529,13 @@ function handleTelemetryMessage(jsonStr) {
   DOM.lastSeenTime.textContent = timeLabel;
 
   // Pastikan status ESP32 dianggap ONLINE jika telemetri masuk
+  document.body.classList.remove('no-telemetry', 'esp32-offline');
   if (lastState.deviceOnline !== true) {
-    document.body.classList.remove('esp32-offline');
     DOM.deviceStatusText.textContent = 'ESP32 ONLINE';
     DOM.deviceDot.className = 'status-dot dot-green';
     lastState.deviceOnline = true;
   }
+  updateConnectionSummary('online');
 
   const mode = data.mode || 'AUTO';
   const sensors = data.sensors || {};
@@ -554,7 +592,16 @@ function handleTelemetryMessage(jsonStr) {
   // 8. DYNAMIC CRITICAL ALERT, HATCH BANNERS, STATUS SENTENCE & TWIN SVG
   updateAlertBanner(temp, doorOpen, sensorError, systemState);
   updateHatchBanner(chickHatched);
-  updateStatusSentence(temp, hum, doorOpen, sensorError, chickHatched);
+  updateStatusSentence(temp, hum, doorOpen, sensorError, chickHatched, heaterRelay, coolingFan, mode);
+  resolvePendingCommands({
+    mode,
+    heaterRelay,
+    coolingFan,
+    servoAngle,
+    alarmMuted,
+    hatchMonitorEnabled,
+    chickHatched
+  });
   renderTwinSVG({
     temp,
     hum,
@@ -986,17 +1033,20 @@ function sendCommand(cmdObj) {
 function sendTurnServo() {
   sendCommand({ cmd: 'TURN_SERVO' });
   addActivityLog('SERVO', 'COMMAND', 'Perintah manual "TURN_SERVO" dikirim ke ESP32');
+  setCommandPending('servo', 'servoFeedback', (s) => s.servoAngle !== lastState.servoAngle);
 }
 
 function sendMuteAlarm() {
   sendCommand({ cmd: 'MUTE_ALARM' });
   addActivityLog('ALARM', 'MUTE 30s', 'Perintah mute alarm 30 detik dikirim ke ESP32');
+  setCommandPending('buzzer', 'buzzerFeedback', (s) => s.alarmMuted === true);
 }
 
 function sendSetMode(mode) {
   if (mode !== 'AUTO' && mode !== 'MANUAL') return;
   sendCommand({ cmd: 'SET_MODE', value: mode });
   addActivityLog('MODE', 'SET_MODE', `Perintah ganti mode ke ${mode} dikirim ke ESP32`);
+  setCommandPending('heater', 'heaterFeedback', (s) => s.mode === mode);
 }
 
 function toggleManualHeater() {
@@ -1007,6 +1057,7 @@ function toggleManualHeater() {
   const targetState = !lastState.heater;
   sendCommand({ cmd: 'SET_HEATER', value: targetState });
   addActivityLog('HEATER', targetState ? 'SET ON' : 'SET OFF', `Perintah manual pemanas ${targetState ? 'ON' : 'OFF'} dikirim`);
+  setCommandPending('heater', 'heaterFeedback', (s) => s.heaterRelay === targetState);
 }
 
 function toggleManualFan() {
@@ -1017,17 +1068,20 @@ function toggleManualFan() {
   const targetState = !lastState.fan;
   sendCommand({ cmd: 'SET_FAN', value: targetState });
   addActivityLog('FAN', targetState ? 'SET ON' : 'SET OFF', `Perintah manual kipas ${targetState ? 'ON' : 'OFF'} dikirim`);
+  setCommandPending('fan', 'fanFeedback', (s) => s.coolingFan === targetState);
 }
 
 function toggleHatchMonitor() {
   const targetState = !lastState.hatchMonitorEnabled;
   sendCommand({ cmd: 'SET_HATCH_MONITOR', value: targetState });
   addActivityLog('HATCH', targetState ? 'ENABLE' : 'DISABLE', `Perintah monitoring penetasan PIR: ${targetState ? 'AKTIF (Hari 18-21)' : 'NONAKTIF (Hari 1-17)'} dikirim`);
+  setCommandPending('hatch', 'hatchFeedback', (s) => s.hatchMonitorEnabled === targetState);
 }
 
 function sendResetHatch() {
   sendCommand({ cmd: 'RESET_HATCH' });
   addActivityLog('HATCH', 'RESET', 'Perintah "RESET_HATCH" dikirim ke ESP32');
+  setCommandPending('hatch', 'hatchFeedback', (s) => s.chickHatched === false);
 }
 
 // Expose functions globally for HTML onclick handlers
@@ -1114,42 +1168,109 @@ function renderTwinSVG(state) {
   }
 }
 
-// ================= STATUS SENTENCE =================
-function updateStatusSentence(temp, hum, doorOpen, sensorError, chickHatched) {
+// ================= STATUS SENTENCE & SEBAB =================
+function updateStatusSentence(temp, hum, doorOpen, sensorError, chickHatched, heaterRelay, coolingFan, mode) {
   const el = document.getElementById('statusSentence');
+  const reasonEl = document.getElementById('statusReason');
+  const blockEl = document.getElementById('statusBlock');
   if (!el) return;
 
+  const setAlertRole = (isAlert) => {
+    if (!blockEl) return;
+    if (isAlert) blockEl.setAttribute('role', 'alert');
+    else blockEl.removeAttribute('role');
+  };
+
   if (sensorError || isNaN(temp)) {
-    el.textContent = 'Perlu perhatian: sensor DHT22 gagal membaca data suhu.';
+    setAlertRole(true);
+    el.textContent = 'Perlu perhatian: sensor suhu gagal dibaca.';
     el.className = 'status-sentence is-danger';
+    if (reasonEl) reasonEl.textContent = 'Sensor suhu gagal dibaca. Pemanas dimatikan dan kipas dinyalakan demi keamanan.';
     return;
   }
   if (doorOpen) {
+    setAlertRole(true);
     el.textContent = `Perlu perhatian: pintu terbuka. Suhu ${temp.toFixed(1)}°C.`;
     el.className = 'status-sentence is-danger';
+    if (reasonEl) reasonEl.textContent = 'Pintu terbuka. Cahaya terdeteksi saat lampu pemanas mati.';
     return;
   }
   if (temp <= 35.0 || temp >= 40.0) {
-    el.textContent = `Perlu perhatian: suhu kritis ${temp.toFixed(1)}°C, pintu tertutup.`;
+    setAlertRole(true);
+    el.textContent = `Perlu perhatian: suhu kritis ${temp.toFixed(1)}°C.`;
     el.className = 'status-sentence is-danger';
+    if (reasonEl) reasonEl.textContent = temp <= 35.0 ? 'Suhu di bawah batas kritis 35.0°C.' : 'Suhu di atas batas kritis 40.0°C.';
     return;
   }
+
+  setAlertRole(false);
   if (chickHatched) {
-    el.textContent = `Deteksi penetasan aktif. Suhu ${temp.toFixed(1)}°C, pintu tertutup.`;
+    el.textContent = `Kemungkinan anak ayam menetas. Suhu ${temp.toFixed(1)}°C.`;
     el.className = 'status-sentence is-hatch';
+    if (reasonEl) reasonEl.textContent = 'Gerakan terdeteksi, kemungkinan anak ayam menetas.';
     return;
   }
-  const humText = isNaN(hum) ? '--' : hum.toFixed(0);
-  if (temp < 37.0) {
-    el.textContent = `Pemanas bekerja. Suhu ${temp.toFixed(1)}°C (di bawah 37.0°C), kelembapan ${humText}%, pintu tertutup.`;
-    el.className = 'status-sentence is-heat';
-  } else if (temp > 38.5) {
-    el.textContent = `Pendingin bekerja. Suhu ${temp.toFixed(1)}°C (di atas 38.5°C), kelembapan ${humText}%, pintu tertutup.`;
-    el.className = 'status-sentence is-cool';
-  } else {
-    el.textContent = `Semua aman. Suhu ${temp.toFixed(1)}°C, kelembapan ${humText}%, pintu tertutup.`;
+
+  if (mode === 'MANUAL') {
+    el.textContent = `Mode manual. Suhu ${temp.toFixed(1)}°C, pintu tertutup.`;
     el.className = 'status-sentence is-normal';
+    if (reasonEl) reasonEl.textContent = 'Mode manual. Kontrol suhu otomatis dan putar rak dijeda.';
+    return;
   }
+
+  if (heaterRelay) {
+    el.textContent = `Pemanas menyala. Suhu ${temp.toFixed(1)}°C, pintu tertutup.`;
+    el.className = 'status-sentence is-heat';
+    if (reasonEl) reasonEl.textContent = 'Pemanas menyala karena suhu di bawah 37.0°C.';
+    return;
+  }
+
+  if (coolingFan) {
+    el.textContent = `Kipas menyala. Suhu ${temp.toFixed(1)}°C, pintu tertutup.`;
+    el.className = 'status-sentence is-cool';
+    if (reasonEl) reasonEl.textContent = 'Kipas menyala karena suhu di atas 38.5°C.';
+    return;
+  }
+
+  el.textContent = `Semua aman. Suhu ${temp.toFixed(1)}°C, pintu tertutup.`;
+  el.className = 'status-sentence is-normal';
+  if (reasonEl) reasonEl.textContent = 'Suhu dalam rentang aman (37.0–38.5°C).';
+}
+
+// ================= COMMAND PENDING FEEDBACK =================
+const pendingCommands = {};
+
+function setCommandPending(key, feedbackId, checkFn) {
+  if (!mqttClient || !mqttClient.connected) return;
+  const el = document.getElementById(feedbackId);
+  if (!el) return;
+
+  if (pendingCommands[key] && pendingCommands[key].timer) {
+    clearTimeout(pendingCommands[key].timer);
+  }
+
+  el.textContent = 'Perintah terkirim · menunggu alat';
+  el.className = 'cmd-feedback';
+
+  const timer = setTimeout(() => {
+    el.textContent = 'Alat belum merespons';
+    el.className = 'cmd-feedback is-timeout';
+    delete pendingCommands[key];
+  }, 6000);
+
+  pendingCommands[key] = { feedbackId, checkFn, timer };
+}
+
+function resolvePendingCommands(snapshot) {
+  Object.keys(pendingCommands).forEach((key) => {
+    const entry = pendingCommands[key];
+    if (entry.checkFn(snapshot)) {
+      clearTimeout(entry.timer);
+      const el = document.getElementById(entry.feedbackId);
+      if (el) el.className = 'cmd-feedback hidden';
+      delete pendingCommands[key];
+    }
+  });
 }
 
 // ================= THEME MANAGER (DARK / LIGHT) =================

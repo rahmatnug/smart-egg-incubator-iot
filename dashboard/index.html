@@ -64,23 +64,32 @@
           <span class="version-tag">v2.1</span>
         </div>
         <div class="header-status-inline">
-          <span class="status-inline-item" id="brokerStatusPill">
-            <span class="status-dot dot-amber" id="brokerDot" aria-hidden="true"></span>
-            <span class="status-val" id="brokerStatusText">Menghubungkan...</span>
+          <!-- Satu indikator koneksi gabungan -->
+          <span class="status-inline-item" id="connectionCombinedWrap" aria-live="polite">
+            <span class="status-dot dot-amber" id="connectionCombinedDot" aria-hidden="true"></span>
+            <span class="status-val" id="connectionCombinedText">Menghubungkan ke broker...</span>
           </span>
-          <span class="status-sep" aria-hidden="true">&middot;</span>
-          <span class="status-inline-item" id="deviceStatusPill">
-            <span class="status-dot dot-gray" id="deviceDot" aria-hidden="true"></span>
-            <span class="status-val" id="deviceStatusText">Menunggu ESP32</span>
+          <!-- Elemen status terpisah untuk Mode Teknis & kompatibilitas ID app.js -->
+          <span class="tech-detail-inline hidden" id="techHeaderConnection">
+            <span class="status-sep" aria-hidden="true">&middot;</span>
+            <span class="status-inline-item" id="brokerStatusPill">
+              <span class="status-dot dot-amber" id="brokerDot" aria-hidden="true"></span>
+              <span class="status-val" id="brokerStatusText">Menghubungkan...</span>
+            </span>
+            <span class="status-sep" aria-hidden="true">&middot;</span>
+            <span class="status-inline-item" id="deviceStatusPill">
+              <span class="status-dot dot-gray" id="deviceDot" aria-hidden="true"></span>
+              <span class="status-val" id="deviceStatusText">Menunggu ESP32</span>
+            </span>
+            <span class="status-sep" aria-hidden="true">&middot;</span>
+            <span class="status-inline-item tabular-nums">
+              <span class="status-val" id="lastSeenTime">--:--:--</span>
+            </span>
           </span>
           <span class="status-sep" aria-hidden="true">&middot;</span>
           <span class="status-inline-item" id="modePill">
             <span>Mode</span>
             <span class="status-val" id="modeText">AUTO</span>
-          </span>
-          <span class="status-sep" aria-hidden="true">&middot;</span>
-          <span class="status-inline-item tabular-nums">
-            <span class="status-val" id="lastSeenTime">--:--:--</span>
           </span>
           <button type="button" id="btnThemeToggle" class="btn-theme-toggle" aria-label="Ganti tema gelap atau terang">
             Tema terang
@@ -88,8 +97,9 @@
         </div>
       </div>
 
-      <div class="status-sentence-row">
-        <p id="statusSentence" class="status-sentence">Menunggu data dari ESP32.</p>
+      <div class="status-sentence-row" id="statusBlock">
+        <p id="statusSentence" class="status-sentence">Menunggu ESP32 terhubung.</p>
+        <p id="statusReason" class="status-reason">Pastikan daya ESP32, koneksi Wi-Fi, dan broker MQTT aktif.</p>
       </div>
     </header>
 
@@ -102,8 +112,8 @@
             <div class="twin-head-left">
               <span class="section-label">Suhu ruang inkubator</span>
               <div class="temp-hero-readout">
-                <span class="temp-hero-number tabular-nums" id="tempValue">--.-</span>
-                <span class="temp-hero-unit">°C</span>
+                <span class="temp-hero-number tabular-nums" id="tempValue">Belum ada data</span>
+                <span class="temp-hero-unit" id="tempUnitText">°C</span>
                 <span class="status-text-badge" id="tempBadge">Menunggu</span>
                 <span class="attention-pill hidden" id="tempStaleBadge">Data terakhir</span>
               </div>
@@ -226,6 +236,7 @@
                 <span class="actuator-status-text" id="heaterStatusText">Mati</span>
                 <span class="actuator-state-badge hidden" id="heaterBadge">OFF</span>
                 <span class="manual-lock-hint" id="heaterLockHint">Otomatis sesuai suhu</span>
+                <span class="cmd-feedback hidden" id="heaterFeedback"></span>
               </div>
               <div class="rail-action">
                 <button id="btnToggleHeater" class="btn-toggle-manual hidden" onclick="toggleManualHeater()">
@@ -246,6 +257,7 @@
                   <span class="actuator-state-badge hidden" id="fanBadge">OFF</span>
                 </div>
                 <span class="manual-lock-hint" id="fanLockHint">Otomatis sesuai suhu</span>
+                <span class="cmd-feedback hidden" id="fanFeedback"></span>
               </div>
               <div class="rail-action">
                 <button id="btnToggleFan" class="btn-toggle-manual hidden" onclick="toggleManualFan()">
@@ -264,6 +276,7 @@
                   <span class="servo-pos-dot active" id="servoPosCenter">Tengah 90°</span>
                   <span class="servo-pos-dot" id="servoPosRight">Kanan 135°</span>
                 </div>
+                <span class="cmd-feedback hidden" id="servoFeedback"></span>
               </div>
               <div class="rail-action">
                 <button id="btnTurnServo" class="btn btn-secondary" onclick="sendTurnServo()">
@@ -282,6 +295,7 @@
                   </svg>
                 </div>
                 <span class="actuator-status-text tabular-nums" id="buzzerStatusText">Senyap</span>
+                <span class="cmd-feedback hidden" id="buzzerFeedback"></span>
               </div>
               <div class="rail-action">
                 <button id="btnMuteAlarm" class="btn btn-primary" onclick="sendMuteAlarm()">
@@ -346,6 +360,7 @@
             <div class="hatch-action-wrap" id="hatchActionWrap" style="display:none;">
               <button class="btn btn-primary" onclick="sendResetHatch()">Reset status penetasan</button>
             </div>
+            <span class="cmd-feedback hidden" id="hatchFeedback"></span>
           </div>
           <span class="metric-note" id="hatchDiagnostic">Filter servo 5 dtk · konfirmasi 4 dtk</span>
         </div>

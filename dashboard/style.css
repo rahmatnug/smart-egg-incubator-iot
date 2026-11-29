@@ -254,7 +254,7 @@ body {
 
 .btn-theme-toggle:hover { border-color: var(--text-2); }
 
-.status-sentence-row { padding-top: 2px; }
+.status-sentence-row { padding-top: 2px; display: flex; flex-direction: column; gap: 4px; }
 
 .status-sentence {
   font-family: var(--font-sans);
@@ -262,6 +262,38 @@ body {
   font-size: clamp(1.2rem, 2vw, 1.55rem);
   line-height: 1.3;
   color: var(--text);
+}
+
+.status-reason {
+  font-size: 0.92rem;
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
+.cmd-feedback {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--heat);
+  margin-top: 2px;
+}
+
+.cmd-feedback.is-timeout {
+  color: var(--danger);
+}
+
+/* Empty & Offline state tanpa placeholder raksasa */
+body.no-telemetry .temp-hero-number {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+body.no-telemetry #tempUnitText {
+  display: none;
+}
+
+body.esp32-offline .mode-toggle-group,
+body.esp32-offline #btnToggleHatchMonitor {
+  display: none !important;
 }
 
 /* ================= MAIN WORKSPACE (TWIN + REL) ================= */

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EGG-GUARD IoT - Smart Egg Incubator Dashboard v2.0</title>
+  <title>EGG-GUARD IoT - Smart Egg Incubator Dashboard v2.1</title>
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,7 +25,7 @@
         <span id="alertMessage">Memeriksa diagnosa sistem...</span>
       </div>
       <div class="alert-actions">
-        <button id="bannerMuteBtn" class="btn btn-danger-mute">
+        <button id="bannerMuteBtn" class="btn btn-danger-mute" onclick="sendMuteAlarm()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" /></svg>
           Mute Alarm
         </button>
@@ -39,7 +39,7 @@
       <div class="hatch-icon">🐣</div>
       <div class="alert-text">
         <strong id="hatchTitle" style="color:#FEF3C7">SELAMAT! Anak Ayam Terdeteksi Menetas!</strong>
-        <span id="hatchMessage" style="color:#FDE68A">Sensor PIR HC-SR501 mendeteksi gerakan di dalam inkubator.</span>
+        <span id="hatchMessage" style="color:#FDE68A">Sensor PIR HC-SR501 mendeteksi gerakan terkonfirmasi di dalam inkubator.</span>
       </div>
       <div class="alert-actions">
         <button id="bannerResetHatchBtn" class="btn btn-hatch-reset" onclick="sendResetHatch()">Reset Status</button>
@@ -60,9 +60,9 @@
         <div class="brand-titles">
           <div class="brand-title-wrap">
             <h1>EGG-GUARD IoT</h1>
-            <span class="version-tag">v2.0 · ESP32 UTS</span>
+            <span class="version-tag">v2.1 · ESP32 UTS</span>
           </div>
-          <p class="brand-sub">Inkubator Telur Cerdas: Hysteresis, 3-Servo, PIR Hatching & Keamanan Pintu</p>
+          <p class="brand-sub">Inkubator Telur Cerdas: Kontrol Hysteresis, 3-Servo, PIR Hatching & Keamanan Pintu</p>
         </div>
       </div>
       <div class="header-status-panel">
@@ -167,8 +167,8 @@
             </div>
           </div>
           <div class="kpi-footer">
-            <span class="footer-label">Sensor Digital:</span>
-            <span class="footer-val font-mono" id="doorDiagnostic">DO: LOW (0) = Terbuka</span>
+            <span class="footer-label">Filter Bohlam:</span>
+            <span class="footer-val font-mono" id="doorDiagnostic">Aman (Aktif saat lampu mati)</span>
           </div>
         </div>
 
@@ -179,6 +179,14 @@
             <span class="kpi-badge badge-normal" id="hatchBadge">MONITORING</span>
           </div>
           <div class="kpi-body">
+            <!-- Sakelar Toggle Monitoring Penetasan PIR -->
+            <div class="hatch-toggle-wrap">
+              <button id="btnToggleHatchMonitor" class="btn-toggle-hatch" onclick="toggleHatchMonitor()">
+                <span class="toggle-dot"></span>
+                <span id="btnHatchMonitorText">Monitoring: AKTIF</span>
+              </button>
+            </div>
+
             <div class="kpi-status-display" id="hatchStatusDisplay">
               <div class="status-icon-large" id="hatchIcon">🥚</div>
               <span class="status-text-large font-mono" id="hatchStatusText">BELUM MENETAS</span>
@@ -191,8 +199,8 @@
             </div>
           </div>
           <div class="kpi-footer">
-            <span class="footer-label">Sensor Gerak:</span>
-            <span class="footer-val font-mono" id="hatchDiagnostic">HC-SR501 GPIO 14</span>
+            <span class="footer-label">Proteksi Sensor:</span>
+            <span class="footer-val font-mono" id="hatchDiagnostic">Filter Servo 5s · Konfirmasi 4s</span>
           </div>
         </div>
       </section>
@@ -240,6 +248,13 @@
               <span class="actuator-desc">ON &lt; 37.0°C · OFF &gt;= 37.5°C</span>
             </div>
             <div class="actuator-state-badge badge-off" id="heaterBadge">OFF</div>
+            <!-- Tombol Kontrol Manual Pemanas -->
+            <div class="actuator-action-wrap">
+              <button id="btnToggleHeater" class="btn-toggle-manual" onclick="toggleManualHeater()" disabled title="Terkunci di Mode AUTO">
+                Nyalakan Pemanas
+              </button>
+              <span class="manual-lock-hint" id="heaterLockHint">Terkunci di Mode AUTO</span>
+            </div>
           </div>
 
           <!-- Actuator 2: Cooling Fan -->
@@ -253,6 +268,13 @@
               <span class="actuator-desc">ON &gt; 38.5°C · OFF &lt;= 38.0°C</span>
             </div>
             <div class="actuator-state-badge badge-off" id="fanBadge">OFF</div>
+            <!-- Tombol Kontrol Manual Kipas -->
+            <div class="actuator-action-wrap">
+              <button id="btnToggleFan" class="btn-toggle-manual" onclick="toggleManualFan()" disabled title="Terkunci di Mode AUTO">
+                Nyalakan Kipas
+              </button>
+              <span class="manual-lock-hint" id="fanLockHint">Terkunci di Mode AUTO</span>
+            </div>
           </div>
 
           <!-- Actuator 3: Servo Tray 3 Posisi -->
@@ -288,12 +310,12 @@
             <div class="actuator-info">
               <span class="actuator-title">Buzzer Alarm (GPIO 17)</span>
               <span class="actuator-status-text font-mono" id="buzzerStatusText">SENYAP (AMAN)</span>
-              <span class="actuator-desc">Aktif saat pintu terbuka / suhu abnormal</span>
+              <span class="actuator-desc">Mute otomatis 30 detik saat ditekan</span>
             </div>
             <div class="actuator-action-wrap">
               <button id="btnMuteAlarm" class="btn btn-secondary" onclick="sendMuteAlarm()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" /></svg>
-                Mute Alarm
+                <span id="btnMuteAlarmText">Mute Alarm (30s)</span>
               </button>
             </div>
           </div>
@@ -337,7 +359,7 @@
 
     <footer class="app-footer">
       <div class="footer-left">
-        <span>EGG-GUARD IoT v2.0 - UTS</span> &bull; <span>Broker: broker.emqx.io (TCP: 1883 / WSS: 8084)</span>
+        <span>EGG-GUARD IoT v2.1 - UTS</span> &bull; <span>Broker: broker.emqx.io (TCP: 1883 / WSS: 8084)</span>
       </div>
       <div class="footer-right font-mono">
         Topic: <span class="badge-code">incubator/esp32-01/*</span>

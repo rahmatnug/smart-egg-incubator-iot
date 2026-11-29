@@ -126,11 +126,14 @@ Konfigurasi pinout resmi firmware `smart_egg_incubator_UTS.ino`:
     "cooling_fan": false,
     "servo_angle": 90,
     "servo_position": "TENGAH",
-    "buzzer_alarm": false
+    "buzzer_alarm": false,
+    "alarm_muted": false,
+    "mute_remaining": 0
   },
   "diagnostics": {
     "system_state": "OPTIMAL",
     "door_open": false,
+    "hatch_monitor_enabled": true,
     "chick_hatched": false,
     "sensor_error": false
   }
@@ -142,11 +145,23 @@ Konfigurasi pinout resmi firmware `smart_egg_incubator_UTS.ino`:
   ```json
   {"cmd": "TURN_SERVO"}
   ```
+- Menghidupkan/mematikan lampu pemanas manual (Mode MANUAL):
+  ```json
+  {"cmd": "SET_HEATER", "value": true}
+  ```
+- Menghidupkan/mematikan kipas pendingin manual (Mode MANUAL):
+  ```json
+  {"cmd": "SET_FAN", "value": true}
+  ```
+- Mengaktifkan/menonaktifkan sensor monitoring penetasan PIR:
+  ```json
+  {"cmd": "SET_HATCH_MONITOR", "value": true}
+  ```
 - Mereset status penetasan anak ayam (*hatch latch*):
   ```json
   {"cmd": "RESET_HATCH"}
   ```
-- Mematikan bunyi buzzer sementara (*mute*):
+- Mematikan bunyi buzzer selama 30 detik (*timed mute*):
   ```json
   {"cmd": "MUTE_ALARM"}
   ```

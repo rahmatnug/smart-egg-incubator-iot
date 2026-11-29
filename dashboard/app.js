@@ -1,8 +1,12 @@
 /**
- * EGG-GUARD IoT - SMART EGG INCUBATOR DASHBOARD v2.0
+ * EGG-GUARD IoT - SMART EGG INCUBATOR DASHBOARD v2.1
  * Protocols: MQTT over WebSockets (wss://broker.emqx.io:8084/mqtt)
  * Hardware: ESP32 DevKit v4 (UTS Pinout: DHT22 GPIO 4, LDR GPIO 34, Relay Pemanas GPIO 18, Relay Kipas GPIO 27, Servo GPIO 13, PIR GPIO 14, Buzzer GPIO 17)
- * Charts: Chart.js Real-Time Dual Line Chart with Hysteresis Threshold Lines
+ * Features:
+ *  - Manual/Auto Lamp & Fan Control
+ *  - 30-Second Timed Mute Alarm Countdown
+ *  - Hatching Monitor PIR Toggle (Day 1-17 Inactive vs Day 18-21 Active)
+ *  - Real-Time Dual Line Chart with Hysteresis Threshold Lines
  */
 
 // ================= CONFIGURATION =================
@@ -14,7 +18,7 @@ const MQTT_CONFIG = {
   clientId: 'egg-guard-dash-' + Math.random().toString(16).substring(2, 8),
   topics: {
     status: 'incubator/esp32-01/status',       // LWT Status (ONLINE / OFFLINE)
-    telemetry: 'incubator/esp32-01/telemetry', // Sensor & Actuator JSON v2.0
+    telemetry: 'incubator/esp32-01/telemetry', // Sensor & Actuator JSON v2.1
     command: 'incubator/esp32-01/command'      // Control Commands
   }
 };
@@ -33,8 +37,11 @@ let lastState = {
   servoAngle: null,
   servoPosition: null,
   buzzer: null,
+  alarmMuted: null,
+  muteRemaining: null,
   systemState: null,
   doorOpen: null,
+  hatchMonitorEnabled: null,
   chickHatched: null,
   sensorError: null,
   deviceOnline: null
@@ -90,17 +97,23 @@ const DOM = {
   hatchStatusText: document.getElementById('hatchStatusText'),
   hatchActionWrap: document.getElementById('hatchActionWrap'),
   hatchDiagnostic: document.getElementById('hatchDiagnostic'),
+  btnToggleHatchMonitor: document.getElementById('btnToggleHatchMonitor'),
+  btnHatchMonitorText: document.getElementById('btnHatchMonitorText'),
 
   // Actuator: Heater Relay
   cardHeater: document.getElementById('cardHeater'),
   heaterStatusText: document.getElementById('heaterStatusText'),
   heaterBadge: document.getElementById('heaterBadge'),
+  btnToggleHeater: document.getElementById('btnToggleHeater'),
+  heaterLockHint: document.getElementById('heaterLockHint'),
 
   // Actuator: Cooling Fan
   cardFan: document.getElementById('cardFan'),
   fanIconSvg: document.getElementById('fanIconSvg'),
   fanStatusText: document.getElementById('fanStatusText'),
   fanBadge: document.getElementById('fanBadge'),
+  btnToggleFan: document.getElementById('btnToggleFan'),
+  fanLockHint: document.getElementById('fanLockHint'),
 
   // Actuator: Servo Tray (3-Posisi)
   cardServo: document.getElementById('cardServo'),
@@ -115,6 +128,7 @@ const DOM = {
   buzzerIconSvg: document.getElementById('buzzerIconSvg'),
   buzzerStatusText: document.getElementById('buzzerStatusText'),
   btnMuteAlarm: document.getElementById('btnMuteAlarm'),
+  btnMuteAlarmText: document.getElementById('btnMuteAlarmText'),
 
   // Mode Buttons
   btnModeAuto: document.getElementById('btnModeAuto'),
@@ -421,9 +435,12 @@ function handleTelemetryMessage(jsonStr) {
   const servoAngle = parseInt(actuators.servo_angle, 10) || 90;
   const servoPosition = actuators.servo_position || 'TENGAH';
   const buzzerAlarm = !!actuators.buzzer_alarm;
+  const alarmMuted = !!actuators.alarm_muted;
+  const muteRemaining = (actuators.mute_remaining !== undefined) ? parseInt(actuators.mute_remaining, 10) : 0;
 
   const systemState = diag.system_state || 'OPTIMAL';
   const doorOpen = !!diag.door_open;
+  const hatchMonitorEnabled = !!diag.hatch_monitor_enabled;
   const chickHatched = !!diag.chick_hatched;
   const sensorError = !!diag.sensor_error;
 
@@ -444,15 +461,15 @@ function handleTelemetryMessage(jsonStr) {
   updateDoorKPI(ldr, doorOpen);
 
   // 5. UPDATE KPI 4: MONITOR PENETASAN (PIR HC-SR501)
-  updateHatchKPI(pirMotion, chickHatched);
+  updateHatchKPI(pirMotion, chickHatched, hatchMonitorEnabled);
 
   // 6. UPDATE CHART
   if (!isNaN(temp) && !isNaN(hum)) {
     updateChart(timeLabel, temp, hum);
   }
 
-  // 7. UPDATE PANEL AKTUATOR & INDIKATOR SERVO 3-POSISI
-  updateActuatorsUI(heaterRelay, coolingFan, servoAngle, servoPosition, buzzerAlarm, systemState, doorOpen);
+  // 7. UPDATE PANEL AKTUATOR (Relay, Fan, Servo, Buzzer Countdown, Manual Toggles)
+  updateActuatorsUI(heaterRelay, coolingFan, servoAngle, servoPosition, buzzerAlarm, systemState, doorOpen, alarmMuted, muteRemaining, mode);
 
   // 8. DYNAMIC CRITICAL ALERT & HATCH BANNERS
   updateAlertBanner(temp, doorOpen, sensorError, systemState);
@@ -461,13 +478,13 @@ function handleTelemetryMessage(jsonStr) {
   // 9. LOG PERUBAHAN EVENT PENTING
   if (lastState.heater !== null && lastState.heater !== heaterRelay) {
     addActivityLog('HEATER', heaterRelay ? 'ON' : 'OFF',
-      heaterRelay ? `Relay pemanas aktif (Suhu: ${temp}°C < 37.0°C)` : `Relay pemanas mati (Suhu: ${temp}°C >= 37.5°C)`);
+      heaterRelay ? `Lampu pemanas aktif (${mode === 'MANUAL' ? 'Kontrol Manual' : 'Suhu < 37.0°C'})` : `Lampu pemanas mati (${mode === 'MANUAL' ? 'Kontrol Manual' : 'Suhu >= 37.5°C'})`);
   }
   lastState.heater = heaterRelay;
 
   if (lastState.fan !== null && lastState.fan !== coolingFan) {
     addActivityLog('FAN', coolingFan ? 'ON' : 'OFF',
-      coolingFan ? `Kipas pendingin DC aktif (Suhu: ${temp}°C > 38.5°C)` : `Kipas pendingin DC mati (Suhu stabil: ${temp}°C <= 38.0°C)`);
+      coolingFan ? `Kipas pendingin DC aktif (${mode === 'MANUAL' ? 'Kontrol Manual' : 'Suhu > 38.5°C'})` : `Kipas pendingin DC mati (${mode === 'MANUAL' ? 'Kontrol Manual' : 'Suhu <= 38.0°C'})`);
   }
   lastState.fan = coolingFan;
 
@@ -479,12 +496,18 @@ function handleTelemetryMessage(jsonStr) {
 
   if (lastState.doorOpen !== null && lastState.doorOpen !== doorOpen) {
     if (doorOpen) {
-      addActivityLog('DOOR', 'TERBUKA', `PERINGATAN! Pintu terbuka (LDR DO: ${ldr}). Buzzer alarm aktif!`);
+      addActivityLog('DOOR', 'TERBUKA', `PERINGATAN! Pintu terbuka (LDR: ${ldr}). Buzzer alarm aktif!`);
     } else {
-      addActivityLog('DOOR', 'TERTUTUP', `Pintu telah ditutup rapat kembali (LDR DO: ${ldr}). Sistem aman.`);
+      addActivityLog('DOOR', 'TERTUTUP', `Pintu ditutup rapat kembali (LDR: ${ldr}). Sistem aman.`);
     }
   }
   lastState.doorOpen = doorOpen;
+
+  if (lastState.hatchMonitorEnabled !== null && lastState.hatchMonitorEnabled !== hatchMonitorEnabled) {
+    addActivityLog('HATCH', hatchMonitorEnabled ? 'MONITOR ON' : 'MONITOR OFF',
+      hatchMonitorEnabled ? 'Monitoring penetasan PIR diaktifkan (Hari 18-21)' : 'Monitoring penetasan PIR dinonaktifkan (Hari 1-17)');
+  }
+  lastState.hatchMonitorEnabled = hatchMonitorEnabled;
 
   if (lastState.chickHatched !== null && lastState.chickHatched !== chickHatched) {
     if (chickHatched) {
@@ -494,6 +517,16 @@ function handleTelemetryMessage(jsonStr) {
     }
   }
   lastState.chickHatched = chickHatched;
+
+  if (lastState.alarmMuted !== null && lastState.alarmMuted !== alarmMuted) {
+    if (alarmMuted) {
+      addActivityLog('ALARM', 'MUTED 30s', 'Buzzer di-mute sementara selama 30 detik');
+    } else {
+      addActivityLog('ALARM', 'UNMUTED', 'Durasi mute 30 detik berakhir, alarm siaga kembali');
+    }
+  }
+  lastState.alarmMuted = alarmMuted;
+  lastState.muteRemaining = muteRemaining;
 
   if (lastState.systemState !== null && lastState.systemState !== systemState) {
     addActivityLog('SYSTEM', systemState, `Status sistem inkubator berubah menjadi ${systemState} (T: ${temp}°C, H: ${hum}%)`);
@@ -514,7 +547,6 @@ function updateTempKPI(temp, systemState, isError) {
 
   DOM.tempValue.textContent = temp.toFixed(1);
 
-  // Persentase fill range 32°C s.d 42°C (span 10°C)
   const percent = Math.min(Math.max(((temp - 32) / 10) * 100, 0), 100);
   DOM.tempMeterFill.style.width = percent + '%';
 
@@ -527,7 +559,7 @@ function updateTempKPI(temp, systemState, isError) {
     DOM.tempBadge.textContent = 'HEATING';
     DOM.tempBadge.className = 'kpi-badge badge-heating';
     DOM.tempMeterFill.className = 'meter-fill fill-amber';
-    DOM.tempDiagnostic.textContent = 'Suhu < 37.0°C, relay pemanas ON';
+    DOM.tempDiagnostic.textContent = 'Suhu < 37.0°C, pemanas aktif';
   } else if (temp >= 37.0 && temp < 37.5) {
     DOM.tempBadge.textContent = 'HEATING';
     DOM.tempBadge.className = 'kpi-badge badge-heating';
@@ -537,9 +569,8 @@ function updateTempKPI(temp, systemState, isError) {
     DOM.tempBadge.textContent = 'COOLING';
     DOM.tempBadge.className = 'kpi-badge badge-cooling';
     DOM.tempMeterFill.className = 'meter-fill fill-blue';
-    DOM.tempDiagnostic.textContent = 'Suhu > 38.5°C, kipas pendingin ON';
+    DOM.tempDiagnostic.textContent = 'Suhu > 38.5°C, pendinginan aktif';
   } else {
-    // 37.5°C s.d 38.5°C
     DOM.tempBadge.textContent = 'OPTIMAL';
     DOM.tempBadge.className = 'kpi-badge badge-optimal';
     DOM.tempMeterFill.className = 'meter-fill';
@@ -577,7 +608,6 @@ function updateHumKPI(hum, isError) {
 }
 
 function updateDoorKPI(ldr, doorOpen) {
-  // Dukung format digital DO (0 atau 1) maupun format analog ADC
   if (ldr === 0 || ldr === 1) {
     DOM.doorValue.textContent = `DO: ${ldr}`;
   } else {
@@ -593,7 +623,7 @@ function updateDoorKPI(ldr, doorOpen) {
     DOM.doorStatusText.style.color = '#EF4444';
     DOM.doorDiagnostic.textContent = (ldr === 0 || ldr === 1)
       ? 'Sinyal DO: LOW (0) Cahaya Luar Masuk!'
-      : `Panas bocor keluar! Nilai ADC: ${ldr}`;
+      : `Panas bocor keluar! Nilai: ${ldr}`;
   } else {
     DOM.kpiDoorCard.classList.remove('door-open');
     DOM.doorBadge.textContent = 'AMAN';
@@ -607,31 +637,57 @@ function updateDoorKPI(ldr, doorOpen) {
   }
 }
 
-function updateHatchKPI(pirMotion, chickHatched) {
-  if (chickHatched) {
-    DOM.kpiHatchCard.classList.add('chick-hatched');
-    DOM.hatchBadge.textContent = 'MENETAS! 🐣';
-    DOM.hatchBadge.className = 'kpi-badge badge-hatched';
-    DOM.hatchIcon.textContent = '🐣';
-    DOM.hatchStatusText.textContent = 'ANAK AYAM MENETAS! 🐣';
-    DOM.hatchStatusText.style.color = '#F59E0B';
-    DOM.hatchDiagnostic.textContent = 'Gerakan terdeteksi! Segera periksa inkubator';
-    if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'block';
-  } else {
+function updateHatchKPI(pirMotion, chickHatched, hatchMonitorEnabled) {
+  // Update Tombol Sakelar Monitoring Penetasan
+  if (DOM.btnToggleHatchMonitor && DOM.btnHatchMonitorText) {
+    if (hatchMonitorEnabled) {
+      DOM.btnToggleHatchMonitor.classList.add('active');
+      DOM.btnHatchMonitorText.textContent = 'Monitoring: AKTIF';
+    } else {
+      DOM.btnToggleHatchMonitor.classList.remove('active');
+      DOM.btnHatchMonitorText.textContent = 'Monitoring: NONAKTIF';
+    }
+  }
+
+  if (!hatchMonitorEnabled) {
+    // Mode Nonaktif (Hari 1-17)
     DOM.kpiHatchCard.classList.remove('chick-hatched');
-    DOM.hatchBadge.textContent = pirMotion ? 'GERAKAN' : 'MONITORING';
-    DOM.hatchBadge.className = pirMotion ? 'kpi-badge badge-heating' : 'kpi-badge badge-normal';
-    DOM.hatchIcon.textContent = '🥚';
-    DOM.hatchStatusText.textContent = 'BELUM MENETAS';
+    DOM.hatchBadge.textContent = 'NONAKTIF';
+    DOM.hatchBadge.className = 'kpi-badge badge-off';
+    DOM.hatchIcon.textContent = '⏸️';
+    DOM.hatchStatusText.textContent = 'NONAKTIF (HARI 1-17)';
     DOM.hatchStatusText.style.color = '#94A3B8';
-    DOM.hatchDiagnostic.textContent = 'Menunggu sinyal gerakan PIR GPIO 14';
+    DOM.hatchDiagnostic.textContent = 'PIR dimatikan selama masa pengeraman biasa';
     if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'none';
+  } else {
+    // Mode Aktif (Hari 18-21 atau pengujian)
+    if (chickHatched) {
+      DOM.kpiHatchCard.classList.add('chick-hatched');
+      DOM.hatchBadge.textContent = 'MENETAS! 🐣';
+      DOM.hatchBadge.className = 'kpi-badge badge-hatched';
+      DOM.hatchIcon.textContent = '🐣';
+      DOM.hatchStatusText.textContent = 'ANAK AYAM MENETAS! 🐣';
+      DOM.hatchStatusText.style.color = '#F59E0B';
+      DOM.hatchDiagnostic.textContent = 'Gerakan terkonfirmasi berkelanjutan > 4 detik!';
+      if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'block';
+    } else {
+      DOM.kpiHatchCard.classList.remove('chick-hatched');
+      DOM.hatchBadge.textContent = pirMotion ? 'GERAKAN' : 'AKTIF';
+      DOM.hatchBadge.className = pirMotion ? 'kpi-badge badge-heating' : 'kpi-badge badge-optimal';
+      DOM.hatchIcon.textContent = '🥚';
+      DOM.hatchStatusText.textContent = 'MONITORING (HARI 18-21)';
+      DOM.hatchStatusText.style.color = '#6EE7B7';
+      DOM.hatchDiagnostic.textContent = 'Filter servo 5s · Konfirmasi gerakan 4s';
+      if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'none';
+    }
   }
 }
 
 // ================= ACTUATORS UPDATER =================
-function updateActuatorsUI(heater, fan, servoAngle, servoPosition, buzzer, systemState, doorOpen) {
-  // Heater Relay
+function updateActuatorsUI(heater, fan, servoAngle, servoPosition, buzzer, systemState, doorOpen, alarmMuted, muteRemaining, mode) {
+  const isManual = (mode === 'MANUAL');
+
+  // 1. Heater Relay Card & Toggle Button
   if (heater) {
     DOM.cardHeater.classList.add('active-heater');
     DOM.heaterStatusText.textContent = 'HEATING / ON';
@@ -644,7 +700,25 @@ function updateActuatorsUI(heater, fan, servoAngle, servoPosition, buzzer, syste
     DOM.heaterBadge.className = 'actuator-state-badge badge-off';
   }
 
-  // Cooling Fan
+  if (DOM.btnToggleHeater && DOM.heaterLockHint) {
+    if (isManual) {
+      DOM.btnToggleHeater.disabled = false;
+      DOM.btnToggleHeater.title = heater ? 'Klik untuk mematikan pemanas' : 'Klik untuk menyalakan pemanas';
+      DOM.btnToggleHeater.className = heater ? 'btn-toggle-manual btn-turn-off' : 'btn-toggle-manual btn-turn-on';
+      DOM.btnToggleHeater.textContent = heater ? 'Matikan Pemanas' : 'Nyalakan Pemanas';
+      DOM.heaterLockHint.textContent = 'Kontrol Manual Aktif';
+      DOM.heaterLockHint.className = 'manual-lock-hint unlocked';
+    } else {
+      DOM.btnToggleHeater.disabled = true;
+      DOM.btnToggleHeater.title = 'Terkunci di Mode AUTO';
+      DOM.btnToggleHeater.className = 'btn-toggle-manual';
+      DOM.btnToggleHeater.textContent = heater ? 'Pemanas ON (Auto)' : 'Pemanas OFF (Auto)';
+      DOM.heaterLockHint.textContent = 'Terkunci di Mode AUTO';
+      DOM.heaterLockHint.className = 'manual-lock-hint';
+    }
+  }
+
+  // 2. Cooling Fan Card & Toggle Button
   if (fan) {
     DOM.cardFan.classList.add('active-fan');
     DOM.fanIconSvg.classList.add('spinning');
@@ -659,7 +733,25 @@ function updateActuatorsUI(heater, fan, servoAngle, servoPosition, buzzer, syste
     DOM.fanBadge.className = 'actuator-state-badge badge-off';
   }
 
-  // Servo 3-Posisi
+  if (DOM.btnToggleFan && DOM.fanLockHint) {
+    if (isManual) {
+      DOM.btnToggleFan.disabled = false;
+      DOM.btnToggleFan.title = fan ? 'Klik untuk mematikan kipas' : 'Klik untuk menyalakan kipas';
+      DOM.btnToggleFan.className = fan ? 'btn-toggle-manual btn-turn-off' : 'btn-toggle-manual btn-turn-on';
+      DOM.btnToggleFan.textContent = fan ? 'Matikan Kipas' : 'Nyalakan Kipas';
+      DOM.fanLockHint.textContent = 'Kontrol Manual Aktif';
+      DOM.fanLockHint.className = 'manual-lock-hint unlocked';
+    } else {
+      DOM.btnToggleFan.disabled = true;
+      DOM.btnToggleFan.title = 'Terkunci di Mode AUTO';
+      DOM.btnToggleFan.className = 'btn-toggle-manual';
+      DOM.btnToggleFan.textContent = fan ? 'Kipas ON (Auto)' : 'Kipas OFF (Auto)';
+      DOM.fanLockHint.textContent = 'Terkunci di Mode AUTO';
+      DOM.fanLockHint.className = 'manual-lock-hint';
+    }
+  }
+
+  // 3. Servo 3-Posisi
   DOM.servoAngleText.textContent = `${servoPosition} ${servoAngle}°`;
 
   if (DOM.servoPosLeft && DOM.servoPosCenter && DOM.servoPosRight) {
@@ -668,21 +760,29 @@ function updateActuatorsUI(heater, fan, servoAngle, servoPosition, buzzer, syste
     DOM.servoPosRight.classList.toggle('active', servoPosition === 'KANAN' || servoAngle === 135);
   }
 
-  // Buzzer Alarm
+  // 4. Buzzer Alarm & Countdown Mute 30 Detik
   const isAlarmTriggered = buzzer || doorOpen || systemState === 'CRITICAL' || systemState === 'SENSOR_ERROR';
-  if (isAlarmTriggered) {
+  if (isAlarmTriggered || alarmMuted) {
     DOM.cardBuzzer.classList.add('active-alarm');
-    if (buzzer) {
-      DOM.buzzerStatusText.textContent = doorOpen ? 'BUNYI! (PINTU TERBUKA)' : 'BUNYI! (ALARM)';
-      DOM.buzzerStatusText.style.color = '#EF4444';
-    } else {
-      DOM.buzzerStatusText.textContent = 'DI-MUTE SEMENTARA';
+    if (alarmMuted) {
+      const sisaStr = muteRemaining > 0 ? `DI-MUTE (${muteRemaining}s tersisa)` : 'DI-MUTE (30s)';
+      DOM.buzzerStatusText.textContent = sisaStr;
       DOM.buzzerStatusText.style.color = '#F59E0B';
+      if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = muteRemaining > 0 ? `Mute (${muteRemaining}s)` : 'Mute Aktif';
+    } else if (buzzer) {
+      DOM.buzzerStatusText.textContent = doorOpen ? 'BUNYI! (PINTU TERBUKA)' : 'BUNYI! (ALARM BAHAYA)';
+      DOM.buzzerStatusText.style.color = '#EF4444';
+      if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = 'Mute Alarm (30s)';
+    } else {
+      DOM.buzzerStatusText.textContent = 'SENYAP (AMAN)';
+      DOM.buzzerStatusText.style.color = '#FFFFFF';
+      if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = 'Mute Alarm (30s)';
     }
   } else {
     DOM.cardBuzzer.classList.remove('active-alarm');
     DOM.buzzerStatusText.textContent = 'SENYAP (AMAN)';
     DOM.buzzerStatusText.style.color = '#FFFFFF';
+    if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = 'Mute Alarm (30s)';
   }
 }
 
@@ -766,13 +866,11 @@ function addActivityLog(category, status, message) {
     <td>${message}</td>
   `;
 
-  // Sisipkan di baris paling atas
   DOM.logTableBody.insertBefore(row, DOM.logTableBody.firstChild);
 
   logCount++;
   DOM.logCounter.textContent = `${logCount} events`;
 
-  // Batasi maksimal 100 entri log di DOM agar memori browser tetap ringan
   if (DOM.logTableBody.children.length > 100) {
     DOM.logTableBody.removeChild(DOM.logTableBody.lastChild);
   }
@@ -807,13 +905,39 @@ function sendTurnServo() {
 
 function sendMuteAlarm() {
   sendCommand({ cmd: 'MUTE_ALARM' });
-  addActivityLog('ALARM', 'MUTE', 'Perintah "MUTE_ALARM" dikirim ke ESP32');
+  addActivityLog('ALARM', 'MUTE 30s', 'Perintah mute alarm 30 detik dikirim ke ESP32');
 }
 
 function sendSetMode(mode) {
   if (mode !== 'AUTO' && mode !== 'MANUAL') return;
   sendCommand({ cmd: 'SET_MODE', value: mode });
   addActivityLog('MODE', 'SET_MODE', `Perintah ganti mode ke ${mode} dikirim ke ESP32`);
+}
+
+function toggleManualHeater() {
+  if (lastState.mode !== 'MANUAL') {
+    alert('Kontrol manual lampu hanya dapat digunakan pada mode MANUAL! Ubah mode terlebih dahulu.');
+    return;
+  }
+  const targetState = !lastState.heater;
+  sendCommand({ cmd: 'SET_HEATER', value: targetState });
+  addActivityLog('HEATER', targetState ? 'SET ON' : 'SET OFF', `Perintah manual pemanas ${targetState ? 'ON' : 'OFF'} dikirim`);
+}
+
+function toggleManualFan() {
+  if (lastState.mode !== 'MANUAL') {
+    alert('Kontrol manual kipas hanya dapat digunakan pada mode MANUAL! Ubah mode terlebih dahulu.');
+    return;
+  }
+  const targetState = !lastState.fan;
+  sendCommand({ cmd: 'SET_FAN', value: targetState });
+  addActivityLog('FAN', targetState ? 'SET ON' : 'SET OFF', `Perintah manual kipas ${targetState ? 'ON' : 'OFF'} dikirim`);
+}
+
+function toggleHatchMonitor() {
+  const targetState = !lastState.hatchMonitorEnabled;
+  sendCommand({ cmd: 'SET_HATCH_MONITOR', value: targetState });
+  addActivityLog('HATCH', targetState ? 'ENABLE' : 'DISABLE', `Perintah monitoring penetasan PIR: ${targetState ? 'AKTIF (Hari 18-21)' : 'NONAKTIF (Hari 1-17)'} dikirim`);
 }
 
 function sendResetHatch() {
@@ -825,5 +949,8 @@ function sendResetHatch() {
 window.sendTurnServo = sendTurnServo;
 window.sendMuteAlarm = sendMuteAlarm;
 window.sendSetMode = sendSetMode;
+window.toggleManualHeater = toggleManualHeater;
+window.toggleManualFan = toggleManualFan;
+window.toggleHatchMonitor = toggleHatchMonitor;
 window.sendResetHatch = sendResetHatch;
 window.clearActivityLogs = clearActivityLogs;

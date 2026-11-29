@@ -156,15 +156,15 @@ document.addEventListener('DOMContentLoaded', () => {
 function getThemeColors() {
   const styles = getComputedStyle(document.documentElement);
   return {
-    heat: styles.getPropertyValue('--heat').trim() || '#E8873A',
-    cool: styles.getPropertyValue('--cool').trim() || '#6FB8C9',
-    ok: styles.getPropertyValue('--ok').trim() || '#8DB36B',
-    line: styles.getPropertyValue('--line').trim() || '#3A322A',
-    text: styles.getPropertyValue('--text').trim() || '#EDE6DA',
-    text2: styles.getPropertyValue('--text-2').trim() || '#A89E8F',
-    surface: styles.getPropertyValue('--surface').trim() || '#1F1A15',
-    bg: styles.getPropertyValue('--bg').trim() || '#16120E',
-    okBg: styles.getPropertyValue('--ok-bg').trim() || 'rgba(141, 179, 107, 0.14)'
+    heat: styles.getPropertyValue('--heat').trim() || '#F59A5B',
+    cool: styles.getPropertyValue('--cool').trim() || '#5CC8E0',
+    ok: styles.getPropertyValue('--ok').trim() || '#5FC07F',
+    line: styles.getPropertyValue('--line').trim() || '#2A3038',
+    text: styles.getPropertyValue('--text').trim() || '#E6E9ED',
+    text2: styles.getPropertyValue('--text-2').trim() || '#9AA4B1',
+    surface: styles.getPropertyValue('--surface').trim() || '#171B21',
+    bg: styles.getPropertyValue('--bg').trim() || '#101317',
+    okBg: styles.getPropertyValue('--ok-bg').trim() || 'rgba(95, 192, 127, 0.12)'
   };
 }
 
@@ -213,14 +213,14 @@ function initChart() {
         ctx.stroke();
 
         // Label teks di sisi kanan
-        ctx.font = '10px "IBM Plex Mono", "JetBrains Mono", monospace';
+        ctx.font = '11px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'right';
 
         ctx.fillStyle = colors.cool;
-        ctx.fillText('38.5°C Kipas Aktif', chartArea.right - 6, yTop - 4);
+        ctx.fillText('38.5°C Kipas menyala', chartArea.right - 6, yTop - 4);
 
         ctx.fillStyle = colors.heat;
-        ctx.fillText('37.0°C Pemanas Aktif', chartArea.right - 6, yBottom + 12);
+        ctx.fillText('37.0°C Pemanas menyala', chartArea.right - 6, yBottom + 12);
 
         ctx.restore();
       }
@@ -276,7 +276,7 @@ function initChart() {
           borderWidth: 1,
           padding: 8,
           displayColors: true,
-          bodyFont: { family: "'IBM Plex Mono', 'JetBrains Mono', monospace", size: 11 }
+          bodyFont: { family: 'system-ui, -apple-system, sans-serif', size: 11 }
         }
       },
       scales: {
@@ -284,7 +284,7 @@ function initChart() {
           grid: { color: tc.line },
           ticks: {
             color: tc.text2,
-            font: { family: "'IBM Plex Mono', 'JetBrains Mono', monospace", size: 10 }
+            font: { family: 'system-ui, -apple-system, sans-serif', size: 10 }
           }
         },
         yTemp: {
@@ -295,14 +295,14 @@ function initChart() {
           grid: { color: tc.line },
           ticks: {
             color: tc.heat,
-            font: { family: "'IBM Plex Mono', 'JetBrains Mono', monospace", size: 10 },
+            font: { family: 'system-ui, -apple-system, sans-serif', size: 10 },
             callback: (val) => val.toFixed(1) + '°C'
           },
           title: {
             display: true,
             text: 'Suhu (°C)',
             color: tc.heat,
-            font: { weight: 'bold', size: 10, family: "'IBM Plex Mono', 'JetBrains Mono', monospace" }
+            font: { weight: 'bold', size: 10, family: 'system-ui, -apple-system, sans-serif' }
           }
         },
         yHum: {
@@ -313,14 +313,14 @@ function initChart() {
           grid: { drawOnChartArea: false },
           ticks: {
             color: tc.cool,
-            font: { family: "'IBM Plex Mono', 'JetBrains Mono', monospace", size: 10 },
+            font: { family: 'system-ui, -apple-system, sans-serif', size: 10 },
             callback: (val) => val.toFixed(0) + '%'
           },
           title: {
             display: true,
             text: 'Kelembapan (%)',
             color: tc.cool,
-            font: { weight: 'bold', size: 10, family: "'IBM Plex Mono', 'JetBrains Mono', monospace" }
+            font: { weight: 'bold', size: 10, family: 'system-ui, -apple-system, sans-serif' }
           }
         }
       }
@@ -632,9 +632,9 @@ function handleTelemetryMessage(jsonStr) {
 function updateTempKPI(temp, systemState, isError) {
   if (isError || isNaN(temp)) {
     DOM.tempValue.textContent = 'ERR';
-    DOM.tempBadge.textContent = 'ERROR';
-    DOM.tempBadge.className = 'kpi-badge badge-danger';
-    DOM.tempDiagnostic.textContent = 'Sensor DHT22 gagal membaca data';
+    DOM.tempBadge.textContent = 'Sensor gagal';
+    DOM.tempBadge.className = 'status-text-badge badge-danger';
+    DOM.tempDiagnostic.textContent = 'Sensor suhu gagal terbaca';
     DOM.tempMeterFill.style.width = '0%';
     return;
   }
@@ -645,38 +645,38 @@ function updateTempKPI(temp, systemState, isError) {
   DOM.tempMeterFill.style.width = percent + '%';
 
   if (temp <= 35.0 || temp >= 40.0) {
-    DOM.tempBadge.textContent = 'KRITIS';
-    DOM.tempBadge.className = 'kpi-badge badge-danger';
+    DOM.tempBadge.textContent = 'Suhu kritis';
+    DOM.tempBadge.className = 'status-text-badge badge-danger';
     DOM.tempMeterFill.className = 'meter-fill fill-amber';
-    DOM.tempDiagnostic.textContent = temp <= 35.0 ? 'Suhu kritis terlalu dingin (<=35.0°C)' : 'Suhu kritis terlalu panas (>=40.0°C)';
+    DOM.tempDiagnostic.textContent = temp <= 35.0 ? 'Di bawah batas kritis 35.0°C' : 'Di atas batas kritis 40.0°C';
   } else if (temp < 37.0) {
-    DOM.tempBadge.textContent = 'PEMANASAN';
-    DOM.tempBadge.className = 'kpi-badge badge-heating';
+    DOM.tempBadge.textContent = 'Pemanasan';
+    DOM.tempBadge.className = 'status-text-badge badge-heating';
     DOM.tempMeterFill.className = 'meter-fill fill-amber';
-    DOM.tempDiagnostic.textContent = 'Suhu di bawah 37.0°C, pemanas aktif';
+    DOM.tempDiagnostic.textContent = 'Di bawah 37.0°C, pemanas menyala';
   } else if (temp >= 37.0 && temp < 37.5) {
-    DOM.tempBadge.textContent = 'PEMANASAN';
-    DOM.tempBadge.className = 'kpi-badge badge-heating';
+    DOM.tempBadge.textContent = 'Pemanasan';
+    DOM.tempBadge.className = 'status-text-badge badge-heating';
     DOM.tempMeterFill.className = 'meter-fill fill-amber';
-    DOM.tempDiagnostic.textContent = 'Pemanasan aktif menuju target 37.5°C';
+    DOM.tempDiagnostic.textContent = 'Menuju target 37.5°C';
   } else if (temp > 38.5) {
-    DOM.tempBadge.textContent = 'PENDINGINAN';
-    DOM.tempBadge.className = 'kpi-badge badge-cooling';
+    DOM.tempBadge.textContent = 'Pendinginan';
+    DOM.tempBadge.className = 'status-text-badge badge-cooling';
     DOM.tempMeterFill.className = 'meter-fill fill-cyan';
-    DOM.tempDiagnostic.textContent = 'Suhu melebihi 38.5°C, pendinginan aktif';
+    DOM.tempDiagnostic.textContent = 'Di atas 38.5°C, kipas menyala';
   } else {
-    DOM.tempBadge.textContent = 'OPTIMAL';
-    DOM.tempBadge.className = 'kpi-badge badge-optimal';
+    DOM.tempBadge.textContent = 'Optimal';
+    DOM.tempBadge.className = 'status-text-badge badge-optimal';
     DOM.tempMeterFill.className = 'meter-fill';
-    DOM.tempDiagnostic.textContent = 'Suhu stabil dalam ambang batas ideal (37.0°C – 38.5°C)';
+    DOM.tempDiagnostic.textContent = 'Dalam zona aman 37.0–38.5°C';
   }
 }
 
 function updateHumKPI(hum, isError) {
   if (isError || isNaN(hum)) {
     DOM.humValue.textContent = 'ERR';
-    DOM.humBadge.textContent = 'ERROR';
-    DOM.humBadge.className = 'kpi-badge badge-danger';
+    DOM.humBadge.textContent = 'Sensor gagal';
+    DOM.humBadge.className = 'status-text-badge badge-danger';
     DOM.humDiagnostic.textContent = 'Sensor kelembapan tidak valid';
     DOM.humMeterFill.style.width = '0%';
     return;
@@ -687,17 +687,17 @@ function updateHumKPI(hum, isError) {
   DOM.humMeterFill.style.width = percent + '%';
 
   if (hum < 50.0) {
-    DOM.humBadge.textContent = 'RENDAH';
-    DOM.humBadge.className = 'kpi-badge badge-heating';
-    DOM.humDiagnostic.textContent = 'Kelembapan di bawah batas ideal 50%';
+    DOM.humBadge.textContent = 'Rendah';
+    DOM.humBadge.className = 'status-text-badge badge-heating';
+    DOM.humDiagnostic.textContent = 'Di bawah rentang ideal 50–60%';
   } else if (hum > 60.0) {
-    DOM.humBadge.textContent = 'TINGGI';
-    DOM.humBadge.className = 'kpi-badge badge-cooling';
-    DOM.humDiagnostic.textContent = 'Kelembapan di atas batas ideal 60%';
+    DOM.humBadge.textContent = 'Tinggi';
+    DOM.humBadge.className = 'status-text-badge badge-cooling';
+    DOM.humDiagnostic.textContent = 'Di atas rentang ideal 50–60%';
   } else {
-    DOM.humBadge.textContent = 'OPTIMAL';
-    DOM.humBadge.className = 'kpi-badge badge-optimal';
-    DOM.humDiagnostic.textContent = 'Kelembapan ideal untuk cangkang (50% – 60%)';
+    DOM.humBadge.textContent = 'Optimal';
+    DOM.humBadge.className = 'status-text-badge badge-optimal';
+    DOM.humDiagnostic.textContent = 'Rentang ideal 50–60%';
   }
 }
 
@@ -710,68 +710,61 @@ function updateDoorKPI(ldr, doorOpen) {
 
   if (doorOpen) {
     DOM.kpiDoorCard.classList.add('door-open');
-    DOM.doorBadge.textContent = 'TERBUKA';
-    DOM.doorBadge.className = 'kpi-badge badge-danger';
-    DOM.doorIcon.textContent = 'BUKA';
-    DOM.doorStatusText.textContent = 'PINTU TERBUKA (PERIKSA)';
-    DOM.doorStatusText.className = 'status-text-large font-mono is-danger';
-    DOM.doorDiagnostic.textContent = (ldr === 0 || ldr === 1)
-      ? 'Sinyal DO: LOW (0) Cahaya Luar Masuk'
-      : `Panas bocor keluar, nilai ADC: ${ldr}`;
+    DOM.doorBadge.textContent = 'Terbuka';
+    DOM.doorBadge.className = 'status-text-badge badge-danger';
+    DOM.doorIcon.textContent = 'Cahaya masuk';
+    DOM.doorStatusText.textContent = 'Terbuka';
+    DOM.doorStatusText.className = 'metric-value is-danger';
+    DOM.doorDiagnostic.textContent = 'Cahaya terdeteksi saat lampu pemanas mati';
   } else {
     DOM.kpiDoorCard.classList.remove('door-open');
-    DOM.doorBadge.textContent = 'TERTUTUP';
-    DOM.doorBadge.className = 'kpi-badge badge-optimal';
-    DOM.doorIcon.textContent = 'TUTUP';
-    DOM.doorStatusText.textContent = 'PINTU TERTUTUP (AMAN)';
-    DOM.doorStatusText.className = 'status-text-large font-mono is-ok';
-    DOM.doorDiagnostic.textContent = (ldr === 0 || ldr === 1)
-      ? 'Sinyal DO: HIGH (1) Ruang Inkubator Rapat'
-      : `Ruang tertutup rapat, nilai ADC: ${ldr}`;
+    DOM.doorBadge.textContent = 'Aman';
+    DOM.doorBadge.className = 'status-text-badge badge-optimal';
+    DOM.doorIcon.textContent = 'Gelap';
+    DOM.doorStatusText.textContent = 'Tertutup';
+    DOM.doorStatusText.className = 'metric-value is-ok';
+    DOM.doorDiagnostic.textContent = 'Ruang tertutup rapat';
   }
 }
 
 function updateHatchKPI(pirMotion, chickHatched, hatchMonitorEnabled) {
-  // Update Tombol Sakelar Monitoring Penetasan
   if (DOM.btnToggleHatchMonitor && DOM.btnHatchMonitorText) {
     if (hatchMonitorEnabled) {
       DOM.btnToggleHatchMonitor.classList.add('active');
-      DOM.btnHatchMonitorText.textContent = 'Monitoring: AKTIF';
+      DOM.btnHatchMonitorText.textContent = 'Nonaktifkan monitoring';
     } else {
       DOM.btnToggleHatchMonitor.classList.remove('active');
-      DOM.btnHatchMonitorText.textContent = 'Monitoring: NONAKTIF';
+      DOM.btnHatchMonitorText.textContent = 'Aktifkan monitoring';
     }
   }
 
   if (!hatchMonitorEnabled) {
-    // Mode Nonaktif (Hari 1-17)
     DOM.kpiHatchCard.classList.remove('chick-hatched');
-    DOM.hatchBadge.textContent = 'NONAKTIF';
-    DOM.hatchBadge.className = 'kpi-badge badge-off';
-    DOM.hatchIcon.textContent = 'SIAP';
-    DOM.hatchStatusText.textContent = 'NONAKTIF (HARI 1-17)';
-    DOM.hatchStatusText.className = 'status-text-large font-mono is-muted';
-    DOM.hatchDiagnostic.textContent = 'PIR dinonaktifkan pada masa pengeraman biasa';
+    DOM.hatchBadge.textContent = 'Nonaktif';
+    DOM.hatchBadge.className = 'status-text-badge';
+    DOM.hatchIcon.textContent = 'Hari 1–17';
+    DOM.hatchStatusText.textContent = 'Nonaktif';
+    DOM.hatchStatusText.className = 'metric-value is-muted';
+    DOM.hatchDiagnostic.textContent = 'Dimatikan selama masa pengeraman awal';
     if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'none';
   } else {
-    // Mode Aktif (Hari 18-21 atau pengujian)
     if (chickHatched) {
       DOM.kpiHatchCard.classList.add('chick-hatched');
-      DOM.hatchBadge.textContent = 'MENETAS';
-      DOM.hatchBadge.className = 'kpi-badge badge-hatched';
-      DOM.hatchIcon.textContent = 'PIR AKTIF';
-      DOM.hatchStatusText.textContent = 'TERDETEKSI MENETAS';
-      DOM.hatchStatusText.className = 'status-text-large font-mono is-hatch';
-      DOM.hatchDiagnostic.textContent = 'Gerakan terkonfirmasi berkelanjutan > 4 detik';
+      DOM.hatchBadge.textContent = 'Menetas';
+      DOM.hatchBadge.className = 'status-text-badge badge-hatched';
+      DOM.hatchIcon.textContent = 'Terkonfirmasi';
+      DOM.hatchStatusText.textContent = 'Gerakan terdeteksi';
+      DOM.hatchStatusText.className = 'metric-value is-hatch';
+      DOM.hatchDiagnostic.textContent = 'Gerakan berkelanjutan > 4 detik';
       if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'block';
     } else {
       DOM.kpiHatchCard.classList.remove('chick-hatched');
-      DOM.hatchBadge.textContent = pirMotion ? 'GERAKAN' : 'AKTIF';
-      DOM.hatchBadge.className = pirMotion ? 'kpi-badge badge-heating' : 'kpi-badge badge-optimal';
-      DOM.hatchIcon.textContent = 'PANTAU';
-      DOM.hatchStatusText.textContent = 'MONITORING (HARI 18-21)';
-      DOM.hatchStatusText.className = 'status-text-large font-mono is-ok';
-      DOM.hatchDiagnostic.textContent = 'Filter servo 5s · Konfirmasi gerakan 4s';
+      DOM.hatchBadge.textContent = pirMotion ? 'Gerakan sesaat' : 'Memantau';
+      DOM.hatchBadge.className = pirMotion ? 'status-text-badge badge-heating' : 'status-text-badge badge-optimal';
+      DOM.hatchIcon.textContent = 'Hari 18–21';
+      DOM.hatchStatusText.textContent = 'Memantau';
+      DOM.hatchStatusText.className = 'metric-value is-ok';
+      DOM.hatchDiagnostic.textContent = 'Filter servo 5 dtk · konfirmasi 4 dtk';
       if (DOM.hatchActionWrap) DOM.hatchActionWrap.style.display = 'none';
     }
   }
@@ -781,70 +774,67 @@ function updateHatchKPI(pirMotion, chickHatched, hatchMonitorEnabled) {
 function updateActuatorsUI(heater, fan, servoAngle, servoPosition, buzzer, systemState, doorOpen, alarmMuted, muteRemaining, mode) {
   const isManual = (mode === 'MANUAL');
 
-  // 1. Heater Relay Card & Toggle Button
+  // 1. Pemanas (satu baris, tombol hanya muncul bila bisa dipakai -> mode MANUAL)
   if (heater) {
     DOM.cardHeater.classList.add('active-heater');
-    DOM.heaterStatusText.textContent = 'HEATING / ON';
+    DOM.heaterStatusText.textContent = 'Menyala';
+    DOM.heaterStatusText.className = 'actuator-status-text is-heat';
     DOM.heaterBadge.textContent = 'ON';
-    DOM.heaterBadge.className = 'actuator-state-badge badge-on';
   } else {
     DOM.cardHeater.classList.remove('active-heater');
-    DOM.heaterStatusText.textContent = 'STANDBY / OFF';
+    DOM.heaterStatusText.textContent = 'Mati';
+    DOM.heaterStatusText.className = 'actuator-status-text is-muted';
     DOM.heaterBadge.textContent = 'OFF';
-    DOM.heaterBadge.className = 'actuator-state-badge badge-off';
   }
 
   if (DOM.btnToggleHeater && DOM.heaterLockHint) {
     if (isManual) {
+      DOM.btnToggleHeater.classList.remove('hidden');
       DOM.btnToggleHeater.disabled = false;
-      DOM.btnToggleHeater.title = heater ? 'Klik untuk mematikan pemanas' : 'Klik untuk menyalakan pemanas';
       DOM.btnToggleHeater.className = heater ? 'btn-toggle-manual btn-turn-off' : 'btn-toggle-manual btn-turn-on';
-      DOM.btnToggleHeater.textContent = heater ? 'Matikan Pemanas' : 'Nyalakan Pemanas';
-      DOM.heaterLockHint.textContent = 'Kontrol Manual Aktif';
-      DOM.heaterLockHint.className = 'manual-lock-hint unlocked';
+      DOM.btnToggleHeater.textContent = heater ? 'Matikan pemanas' : 'Nyalakan pemanas';
+      DOM.heaterLockHint.textContent = 'Kontrol manual aktif';
+      DOM.heaterLockHint.className = 'manual-lock-hint unlocked hidden';
     } else {
+      DOM.btnToggleHeater.classList.add('hidden');
       DOM.btnToggleHeater.disabled = true;
-      DOM.btnToggleHeater.title = 'Terkunci di Mode AUTO';
-      DOM.btnToggleHeater.className = 'btn-toggle-manual';
-      DOM.btnToggleHeater.textContent = heater ? 'Pemanas ON (Auto)' : 'Pemanas OFF (Auto)';
-      DOM.heaterLockHint.textContent = 'Terkunci di Mode AUTO';
-      DOM.heaterLockHint.className = 'manual-lock-hint';
+      DOM.heaterLockHint.textContent = '';
+      DOM.heaterLockHint.className = 'manual-lock-hint hidden';
     }
   }
 
-  // 2. Cooling Fan Card & Toggle Button
+  // 2. Kipas (tombol hanya muncul bila mode MANUAL)
   if (fan) {
     DOM.cardFan.classList.add('active-fan');
-    DOM.fanStatusText.textContent = 'COOLING / ON';
+    DOM.fanStatusText.textContent = 'Menyala';
+    DOM.fanStatusText.className = 'actuator-status-text is-cool';
     DOM.fanBadge.textContent = 'ON';
-    DOM.fanBadge.className = 'actuator-state-badge badge-on';
   } else {
     DOM.cardFan.classList.remove('active-fan');
-    DOM.fanStatusText.textContent = 'STANDBY / OFF';
+    DOM.fanStatusText.textContent = 'Mati';
+    DOM.fanStatusText.className = 'actuator-status-text is-muted';
     DOM.fanBadge.textContent = 'OFF';
-    DOM.fanBadge.className = 'actuator-state-badge badge-off';
   }
 
   if (DOM.btnToggleFan && DOM.fanLockHint) {
     if (isManual) {
+      DOM.btnToggleFan.classList.remove('hidden');
       DOM.btnToggleFan.disabled = false;
-      DOM.btnToggleFan.title = fan ? 'Klik untuk mematikan kipas' : 'Klik untuk menyalakan kipas';
       DOM.btnToggleFan.className = fan ? 'btn-toggle-manual btn-turn-off' : 'btn-toggle-manual btn-turn-on';
-      DOM.btnToggleFan.textContent = fan ? 'Matikan Kipas' : 'Nyalakan Kipas';
-      DOM.fanLockHint.textContent = 'Kontrol Manual Aktif';
-      DOM.fanLockHint.className = 'manual-lock-hint unlocked';
+      DOM.btnToggleFan.textContent = fan ? 'Matikan kipas' : 'Nyalakan kipas';
+      DOM.fanLockHint.textContent = 'Kontrol manual aktif';
+      DOM.fanLockHint.className = 'manual-lock-hint unlocked hidden';
     } else {
+      DOM.btnToggleFan.classList.add('hidden');
       DOM.btnToggleFan.disabled = true;
-      DOM.btnToggleFan.title = 'Terkunci di Mode AUTO';
-      DOM.btnToggleFan.className = 'btn-toggle-manual';
-      DOM.btnToggleFan.textContent = fan ? 'Kipas ON (Auto)' : 'Kipas OFF (Auto)';
-      DOM.fanLockHint.textContent = 'Terkunci di Mode AUTO';
-      DOM.fanLockHint.className = 'manual-lock-hint';
+      DOM.fanLockHint.textContent = '';
+      DOM.fanLockHint.className = 'manual-lock-hint hidden';
     }
   }
 
   // 3. Servo 3-Posisi
-  DOM.servoAngleText.textContent = `${servoPosition} ${servoAngle}°`;
+  const posNice = servoPosition === 'KIRI' ? 'Kiri' : (servoPosition === 'KANAN' ? 'Kanan' : 'Tengah');
+  DOM.servoAngleText.textContent = `${posNice} ${servoAngle}°`;
 
   if (DOM.servoPosLeft && DOM.servoPosCenter && DOM.servoPosRight) {
     DOM.servoPosLeft.classList.toggle('active', servoPosition === 'KIRI' || servoAngle === 45);
@@ -852,29 +842,29 @@ function updateActuatorsUI(heater, fan, servoAngle, servoPosition, buzzer, syste
     DOM.servoPosRight.classList.toggle('active', servoPosition === 'KANAN' || servoAngle === 135);
   }
 
-  // 4. Buzzer Alarm & Countdown Mute 30 Detik
+  // 4. Alarm & Hitung Mundur di dalam tombol
   const isAlarmTriggered = buzzer || doorOpen || systemState === 'CRITICAL' || systemState === 'SENSOR_ERROR';
   if (isAlarmTriggered || alarmMuted) {
     DOM.cardBuzzer.classList.add('active-alarm');
     if (alarmMuted) {
-      const sisaStr = muteRemaining > 0 ? `Alarm dibisukan, ${muteRemaining} dtk lagi` : 'Alarm dibisukan, 30 dtk';
+      const sisaStr = muteRemaining > 0 ? `Alarm dibisukan, ${muteRemaining} dtk lagi` : 'Alarm dibisukan';
       DOM.buzzerStatusText.textContent = sisaStr;
-      DOM.buzzerStatusText.className = 'actuator-status-text font-mono is-heat';
-      if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = muteRemaining > 0 ? `Bisu (${muteRemaining}s)` : 'Bisu Aktif';
+      DOM.buzzerStatusText.className = 'actuator-status-text is-heat';
+      if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = muteRemaining > 0 ? `Dibisukan (${muteRemaining} dtk)` : 'Dibisukan';
     } else if (buzzer) {
-      DOM.buzzerStatusText.textContent = doorOpen ? 'BUNYI (PINTU TERBUKA)' : 'BUNYI (ALARM BAHAYA)';
-      DOM.buzzerStatusText.className = 'actuator-status-text font-mono is-danger';
-      if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = 'Bisukan Alarm (30s)';
+      DOM.buzzerStatusText.textContent = doorOpen ? 'Berbunyi (pintu terbuka)' : 'Berbunyi (kondisi kritis)';
+      DOM.buzzerStatusText.className = 'actuator-status-text is-danger';
+      if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = 'Bisukan alarm (30 dtk)';
     } else {
-      DOM.buzzerStatusText.textContent = 'SENYAP (AMAN)';
-      DOM.buzzerStatusText.className = 'actuator-status-text font-mono is-normal';
-      if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = 'Bisukan Alarm (30s)';
+      DOM.buzzerStatusText.textContent = 'Senyap';
+      DOM.buzzerStatusText.className = 'actuator-status-text is-muted';
+      if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = 'Bisukan alarm (30 dtk)';
     }
   } else {
     DOM.cardBuzzer.classList.remove('active-alarm');
-    DOM.buzzerStatusText.textContent = 'SENYAP (AMAN)';
-    DOM.buzzerStatusText.className = 'actuator-status-text font-mono is-normal';
-    if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = 'Bisukan Alarm (30s)';
+    DOM.buzzerStatusText.textContent = 'Senyap';
+    DOM.buzzerStatusText.className = 'actuator-status-text is-muted';
+    if (DOM.btnMuteAlarmText) DOM.btnMuteAlarmText.textContent = 'Bisukan alarm (30 dtk)';
   }
 }
 

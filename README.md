@@ -168,15 +168,14 @@ flowchart TD
 
 ```text
 smart-egg-incubator/
-├── .gitignore               # Konfigurasi pengabaian file sampah & sistem
-├── index.html               # Halaman redirect root untuk hosting GitHub Pages
-├── README.md                # Dokumentasi lengkap proyek v2.0
+├── index.html               # Halaman redirect root untuk GitHub Pages
+├── README.md                # Dokumentasi lengkap proyek
 ├── firmware/
-│   ├── smart_incubator.ino  # Kode sumber firmware ESP32 v2.0 (Arduino C++)
+│   ├── smart_incubator.ino  # Kode sumber firmware ESP32 (Arduino C++)
 │   ├── diagram.json         # Konfigurasi rangkaian simulator Wokwi (+PIR sensor)
 │   └── libraries.txt        # Daftar library dependency Wokwi
 └── dashboard/
-    ├── index.html           # Antarmuka Web Dashboard v2.0 (4 KPI Cards)
+    ├── index.html           # Antarmuka Web Dashboard (4 KPI Cards)
     ├── style.css            # Desain tema Dark Slate (#0F172A & #1E293B)
     └── app.js               # Klien MQTT.js WSS & visualisasi Chart.js
 ```

@@ -538,9 +538,10 @@ function handleTelemetryMessage(jsonStr) {
   // 7. UPDATE PANEL AKTUATOR (Relay, Fan, Servo, Buzzer Countdown, Manual Toggles)
   updateActuatorsUI(heaterRelay, coolingFan, servoAngle, servoPosition, buzzerAlarm, systemState, doorOpen, alarmMuted, muteRemaining, mode);
 
-  // 8. DYNAMIC CRITICAL ALERT & HATCH BANNERS
+  // 8. DYNAMIC CRITICAL ALERT, HATCH BANNERS & STATUS SENTENCE
   updateAlertBanner(temp, doorOpen, sensorError, systemState);
   updateHatchBanner(chickHatched);
+  updateStatusSentence(temp, hum, doorOpen, sensorError, chickHatched);
 
   // 9. LOG PERUBAHAN EVENT PENTING
   if (lastState.heater !== null && lastState.heater !== heaterRelay) {
@@ -1019,6 +1020,44 @@ window.toggleManualFan = toggleManualFan;
 window.toggleHatchMonitor = toggleHatchMonitor;
 window.sendResetHatch = sendResetHatch;
 window.clearActivityLogs = clearActivityLogs;
+
+// ================= STATUS SENTENCE =================
+function updateStatusSentence(temp, hum, doorOpen, sensorError, chickHatched) {
+  const el = document.getElementById('statusSentence');
+  if (!el) return;
+
+  if (sensorError || isNaN(temp)) {
+    el.textContent = 'Perlu perhatian: sensor DHT22 gagal membaca data suhu.';
+    el.className = 'status-sentence is-danger';
+    return;
+  }
+  if (doorOpen) {
+    el.textContent = `Perlu perhatian: pintu terbuka. Suhu ${temp.toFixed(1)}°C.`;
+    el.className = 'status-sentence is-danger';
+    return;
+  }
+  if (temp <= 35.0 || temp >= 40.0) {
+    el.textContent = `Perlu perhatian: suhu kritis ${temp.toFixed(1)}°C, pintu tertutup.`;
+    el.className = 'status-sentence is-danger';
+    return;
+  }
+  if (chickHatched) {
+    el.textContent = `Deteksi penetasan aktif. Suhu ${temp.toFixed(1)}°C, pintu tertutup.`;
+    el.className = 'status-sentence is-hatch';
+    return;
+  }
+  const humText = isNaN(hum) ? '--' : hum.toFixed(0);
+  if (temp < 37.0) {
+    el.textContent = `Pemanas bekerja. Suhu ${temp.toFixed(1)}°C (di bawah 37.0°C), kelembapan ${humText}%, pintu tertutup.`;
+    el.className = 'status-sentence is-heat';
+  } else if (temp > 38.5) {
+    el.textContent = `Pendingin bekerja. Suhu ${temp.toFixed(1)}°C (di atas 38.5°C), kelembapan ${humText}%, pintu tertutup.`;
+    el.className = 'status-sentence is-cool';
+  } else {
+    el.textContent = `Semua aman. Suhu ${temp.toFixed(1)}°C, kelembapan ${humText}%, pintu tertutup.`;
+    el.className = 'status-sentence is-normal';
+  }
+}
 
 // ================= THEME MANAGER (DARK / LIGHT) =================
 function applyTheme(theme) {

@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -15,21 +15,17 @@
   <!-- Dynamic Critical Alert Banner -->
   <div id="criticalAlertBanner" class="alert-banner hidden">
     <div class="alert-banner-content">
-      <div class="alert-icon-wrap">
+      <div class="alert-icon-wrap" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="alert-svg">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
         </svg>
       </div>
       <div class="alert-text">
-        <strong id="alertTitle">STATUS KRITIS: Kondisi Inkubator Memerlukan Tindakan Segera</strong>
+        <strong id="alertTitle">Status kritis: kondisi inkubator memerlukan tindakan.</strong>
         <span id="alertMessage">Memeriksa diagnosa sistem...</span>
       </div>
       <div class="alert-actions">
         <button id="bannerMuteBtn" class="btn btn-danger-mute" onclick="sendMuteAlarm()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-          </svg>
           Bisukan Alarm
         </button>
       </div>
@@ -41,8 +37,8 @@
     <div class="alert-banner-content">
       <div class="hatch-badge-icon">PIR</div>
       <div class="alert-text">
-        <strong id="hatchTitle">DETEKSI PENETASAN: Gerakan Terkonfirmasi Sensor PIR (GPIO 14)</strong>
-        <span id="hatchMessage">Sensor mendeteksi gerakan terus-menerus. Lakukan pemeriksaan fisik ruang inkubator.</span>
+        <strong id="hatchTitle">Deteksi penetasan: gerakan terkonfirmasi sensor PIR (GPIO 14).</strong>
+        <span id="hatchMessage">Periksa kondisi fisik di dalam ruang inkubator.</span>
       </div>
       <div class="alert-actions">
         <button id="bannerResetHatchBtn" class="btn btn-hatch-reset" onclick="sendResetHatch()">Reset Status</button>
@@ -51,300 +47,255 @@
   </div>
 
   <div class="app-container" id="appContainer">
-    <!-- MODUL 1: HEADER -->
+    <!-- SLOT PITA SIKLUS 21 HARI (TAHAP 5) -->
+    <div id="cycleStripSlot" class="cycle-slot"></div>
+
+    <!-- MODUL 1: HEADER & KALIMAT STATUS -->
     <header class="app-header">
-      <div class="header-brand">
-        <div class="brand-titles">
-          <div class="brand-title-wrap">
-            <h1>EGG-GUARD</h1>
-            <span class="version-tag">INSTRUMEN v2.1 · ESP32</span>
-          </div>
-          <p class="brand-sub">Panel Kendali &amp; Telemetri Inkubator Telur Presisi</p>
+      <div class="header-top-row">
+        <div class="brand-title-wrap">
+          <h1>EGG-GUARD</h1>
+          <span class="version-tag font-mono">v2.1 · ESP32</span>
         </div>
-      </div>
-      <div class="header-status-panel">
-        <div class="status-pill-group">
-          <div class="status-pill" id="brokerStatusPill">
+        <div class="header-status-inline">
+          <span class="status-inline-item" id="brokerStatusPill">
             <span class="status-dot dot-amber" id="brokerDot"></span>
-            <span class="status-label">Broker:</span>
+            <span>Broker:</span>
             <span class="status-val font-mono" id="brokerStatusText">Menghubungkan...</span>
-          </div>
-          <div class="status-pill" id="deviceStatusPill">
+          </span>
+          <span class="status-sep" aria-hidden="true">/</span>
+          <span class="status-inline-item" id="deviceStatusPill">
             <span class="status-dot dot-gray" id="deviceDot"></span>
-            <span class="status-label">ESP32:</span>
-            <span class="status-val font-mono" id="deviceStatusText">MENUNGGU TELEMETRI</span>
-          </div>
-          <div class="status-pill mode-pill" id="modePill">
-            <span class="status-label">Mode:</span>
+            <span>ESP32:</span>
+            <span class="status-val font-mono" id="deviceStatusText">MENUNGGU</span>
+          </span>
+          <span class="status-sep" aria-hidden="true">/</span>
+          <span class="status-inline-item mode-pill" id="modePill">
+            <span>Mode:</span>
             <span class="status-val font-mono mode-badge-text" id="modeText">AUTO</span>
-          </div>
+          </span>
+          <span class="status-sep" aria-hidden="true">/</span>
+          <span class="status-inline-item">
+            <span>Data:</span>
+            <span class="status-val font-mono" id="lastSeenTime">--:--:--</span>
+          </span>
           <button type="button" id="btnThemeToggle" class="btn-theme-toggle" aria-label="Ganti tema gelap atau terang">
             Tema: Gelap
           </button>
         </div>
-        <div class="header-meta">
-          <span class="meta-label">Telemetri Terakhir:</span>
-          <span class="meta-val font-mono" id="lastSeenTime">--:--:--</span>
-        </div>
+      </div>
+
+      <div class="status-sentence-row">
+        <p id="statusSentence" class="status-sentence">Menunggu data telemetri pertama dari ESP32.</p>
       </div>
     </header>
 
     <main class="dashboard-grid">
-      <!-- MODUL 2: KPI INSTRUMENT SECTION -->
-      <section class="kpi-layout-section">
-        <!-- KPI 1: SUHU (KARTU UTAMA TERBESAR) -->
-        <div class="kpi-card kpi-card-primary" id="kpiTempCard">
-          <div class="kpi-header">
-            <div class="kpi-header-title">
-              <span class="kpi-category">INSTRUMEN UTAMA</span>
-              <span class="kpi-title">Suhu Udara (DHT22 GPIO 4)</span>
-            </div>
-            <div class="kpi-badge-wrap">
-              <span class="stale-pill hidden" id="tempStaleBadge">DATA BASI (OFFLINE)</span>
-              <span class="kpi-badge badge-optimal" id="tempBadge">OPTIMAL</span>
-            </div>
-          </div>
-          <div class="kpi-body primary-body">
-            <div class="kpi-value-wrap primary-value-wrap">
-              <span class="kpi-value font-mono" id="tempValue">--.-</span>
-              <span class="kpi-unit">°C</span>
-            </div>
-            <div class="range-meter primary-meter">
-              <div class="meter-bar">
-                <div class="meter-target-zone" style="left: 50%; width: 15%;"></div>
-                <div class="meter-fill" id="tempMeterFill" style="width: 55%;"></div>
-              </div>
-              <div class="meter-scale font-mono">
-                <span>32.0°C</span>
-                <span class="scale-target">37.0°C – 38.5°C (Zona Hysteresis)</span>
-                <span>42.0°C</span>
+      <!-- AREA UTAMA: KANVAS TWIN (60%) + REL KONTROL (40%) -->
+      <section class="workspace-grid">
+        <!-- KANVAS UTAMA -->
+        <div class="twin-panel surface-box" id="kpiTempCard">
+          <div class="twin-panel-head">
+            <div class="twin-head-left">
+              <span class="section-kicker font-mono">PENAMPANG INKUBATOR &amp; SUHU UTAMA</span>
+              <div class="temp-hero-readout">
+                <span class="temp-hero-number font-mono" id="tempValue">--.-</span>
+                <span class="temp-hero-unit font-mono">°C</span>
+                <span class="kpi-badge badge-optimal" id="tempBadge">OPTIMAL</span>
+                <span class="stale-pill hidden" id="tempStaleBadge">DATA BASI</span>
               </div>
             </div>
+            <div class="twin-head-right">
+              <span class="footer-val font-mono" id="tempDiagnostic">Suhu stabil dalam ambang batas ideal</span>
+            </div>
           </div>
-          <div class="kpi-footer">
-            <span class="footer-label">Diagnosa Kontrol:</span>
-            <span class="footer-val font-mono" id="tempDiagnostic">Suhu stabil dalam ambang batas ideal</span>
+
+          <div class="range-meter primary-meter">
+            <div class="meter-bar">
+              <div class="meter-target-zone" style="left: 50%; width: 15%;"></div>
+              <div class="meter-fill" id="tempMeterFill" style="width: 55%;"></div>
+            </div>
+            <div class="meter-scale font-mono">
+              <span>32.0°C</span>
+              <span class="scale-target">37.0°C – 38.5°C (Zona Hysteresis)</span>
+              <span>42.0°C</span>
+            </div>
+          </div>
+
+          <!-- WADAH DIGITAL TWIN SVG (DIISI LENGKAP DI TAHAP 4) -->
+          <div id="twinStage" class="twin-stage">
+            <div class="twin-placeholder font-mono">Kanvas Penampang Inkubator (DHT22 GPIO 4 · LDR GPIO 34 · PIR GPIO 14)</div>
           </div>
         </div>
 
-        <!-- 3 KPI PENDUKUNG DALAM SATU GRUP (SEJAJAR / LEBIH KECIL) -->
-        <div class="kpi-secondary-group">
-          <!-- KPI 2: KELEMBAPAN -->
-          <div class="kpi-card kpi-card-sub" id="kpiHumCard">
-            <div class="kpi-header">
-              <div class="kpi-header-title">
-                <span class="kpi-category">KELEMBAPAN UDARA</span>
-                <span class="kpi-title">Sensor DHT22 (GPIO 4)</span>
-              </div>
-              <span class="kpi-badge badge-optimal" id="humBadge">OPTIMAL</span>
+        <!-- MODUL 4: REL KONTROL AKTUATOR (SISI KANAN TWIN) -->
+        <section class="control-rail surface-box" id="controlSection">
+          <div class="rail-header">
+            <div>
+              <h2>Rel Kontrol Aktuator</h2>
+              <p class="subtitle">Status perangkat dan kendali MQTT</p>
             </div>
-            <div class="kpi-body">
-              <div class="kpi-value-wrap">
-                <span class="kpi-value font-mono" id="humValue">--.-</span>
-                <span class="kpi-unit">% RH</span>
-              </div>
-              <div class="range-meter">
-                <div class="meter-bar">
-                  <div class="meter-target-zone" style="left: 42.8%; width: 14.3%;"></div>
-                  <div class="meter-fill fill-cyan" id="humMeterFill" style="width: 55%;"></div>
-                </div>
-                <div class="meter-scale font-mono">
-                  <span>30%</span>
-                  <span class="scale-target">50% – 60% (Target)</span>
-                  <span>80%</span>
-                </div>
-              </div>
-            </div>
-            <div class="kpi-footer">
-              <span class="footer-label">Kondisi Udara:</span>
-              <span class="footer-val font-mono" id="humDiagnostic">Kelembapan ideal untuk cangkang</span>
-            </div>
-          </div>
-
-          <!-- KPI 3: KEAMANAN PINTU (LDR DO GPIO 34) -->
-          <div class="kpi-card kpi-card-sub" id="kpiDoorCard">
-            <div class="kpi-header">
-              <div class="kpi-header-title">
-                <span class="kpi-category">KEAMANAN PINTU</span>
-                <span class="kpi-title">LDR Digital (GPIO 34)</span>
-              </div>
-              <span class="kpi-badge badge-optimal" id="doorBadge">TERTUTUP</span>
-            </div>
-            <div class="kpi-body">
-              <div class="kpi-value-wrap">
-                <span class="kpi-value font-mono" id="doorValue">DO: 1</span>
-                <span class="kpi-unit">LOGIKA</span>
-              </div>
-              <div class="kpi-status-display" id="doorStatusDisplay">
-                <div class="status-indicator-box" id="doorIcon">TUTUP</div>
-                <span class="status-text-large font-mono" id="doorStatusText">PINTU TERTUTUP (AMAN)</span>
-              </div>
-            </div>
-            <div class="kpi-footer">
-              <span class="footer-label">Filter Lampu:</span>
-              <span class="footer-val font-mono" id="doorDiagnostic">Aman (Aktif saat lampu mati)</span>
-            </div>
-          </div>
-
-          <!-- KPI 4: MONITOR PENETASAN (PIR GPIO 14) -->
-          <div class="kpi-card kpi-card-sub" id="kpiHatchCard">
-            <div class="kpi-header">
-              <div class="kpi-header-title">
-                <span class="kpi-category">MONITOR PENETASAN</span>
-                <span class="kpi-title">PIR HC-SR501 (GPIO 14)</span>
-              </div>
-              <span class="kpi-badge badge-off" id="hatchBadge">NONAKTIF</span>
-            </div>
-            <div class="kpi-body">
-              <div class="hatch-toggle-wrap">
-                <button id="btnToggleHatchMonitor" class="btn-toggle-hatch" onclick="toggleHatchMonitor()">
-                  <span class="toggle-dot"></span>
-                  <span id="btnHatchMonitorText">Monitoring: NONAKTIF</span>
-                </button>
-              </div>
-              <div class="kpi-status-display" id="hatchStatusDisplay">
-                <div class="status-indicator-box" id="hatchIcon">SIAP</div>
-                <span class="status-text-large font-mono" id="hatchStatusText">NONAKTIF (HARI 1-17)</span>
-              </div>
-              <div class="hatch-action-wrap" id="hatchActionWrap" style="display:none;">
-                <button class="btn btn-hatch-reset-card" onclick="sendResetHatch()">
-                  Reset Status Penetasan
-                </button>
-              </div>
-            </div>
-            <div class="kpi-footer">
-              <span class="footer-label">Proteksi:</span>
-              <span class="footer-val font-mono" id="hatchDiagnostic">Filter Servo 5s · Konfirmasi 4s</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- MODUL 4: PANEL KONTROL & STATUS AKTUATOR -->
-      <section class="control-section card-box" id="controlSection">
-        <div class="card-box-header">
-          <div class="card-box-title-wrap">
-            <h2>Panel Kontrol &amp; Status Aktuator</h2>
-            <p class="subtitle">Pengendalian status pemanas, pendingin, rak pembalik telur, dan pembisuan alarm</p>
-          </div>
-          <div class="mode-control-wrap">
-            <span class="control-header-label">Mode Sistem:</span>
             <div class="mode-toggle-group">
               <button id="btnModeAuto" class="btn btn-mode active" onclick="sendSetMode('AUTO')">AUTO</button>
               <button id="btnModeManual" class="btn btn-mode" onclick="sendSetMode('MANUAL')">MANUAL</button>
             </div>
           </div>
+
+          <!-- SLOT PITA PENGINGAT MODE MANUAL (TAHAP 5) -->
+          <div id="manualReminderSlot" class="manual-reminder hidden">
+            Otomatisasi mati (Mode MANUAL aktif). Pemanas dan kipas dikendalikan operator.
+          </div>
+
+          <div class="rail-list">
+            <!-- Baris 1: Relay Pemanas -->
+            <div class="rail-row" id="cardHeater">
+              <div class="rail-info">
+                <div class="rail-title-line">
+                  <span class="rail-name">Pemanas (GPIO 18)</span>
+                  <span class="actuator-state-badge badge-off" id="heaterBadge">OFF</span>
+                </div>
+                <span class="actuator-status-text font-mono" id="heaterStatusText">STANDBY / OFF</span>
+                <span class="manual-lock-hint" id="heaterLockHint">Terkunci di Mode AUTO</span>
+              </div>
+              <div class="rail-action">
+                <button id="btnToggleHeater" class="btn-toggle-manual" onclick="toggleManualHeater()" disabled title="Terkunci di Mode AUTO">
+                  Nyalakan Pemanas
+                </button>
+              </div>
+            </div>
+
+            <!-- Baris 2: Relay Kipas -->
+            <div class="rail-row" id="cardFan">
+              <div class="rail-info">
+                <div class="rail-title-line">
+                  <span class="rail-name">Kipas DC (GPIO 27)</span>
+                  <span class="actuator-state-badge badge-off" id="fanBadge">OFF</span>
+                </div>
+                <div class="fan-status-row">
+                  <svg id="fanIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="fan-static-svg" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 12c-2.5 0-4.5 2-4.5 4.5S9.5 21 12 21s4.5-2 4.5-4.5S14.5 12 12 12zm0 0c0-2.5 2-4.5 4.5-4.5S21 9.5 21 12s-2 4.5-4.5 4.5S12 14.5 12 12zm0 0c2.5 0 4.5-2 4.5-4.5S14.5 3 12 3 7.5 5 7.5 7.5 9.5 12 12 12zm0 0c0 2.5-2 4.5-4.5 4.5S3 14.5 3 12s2-4.5 4.5-4.5S12 9.5 12 12z" />
+                  </svg>
+                  <span class="actuator-status-text font-mono" id="fanStatusText">STANDBY / OFF</span>
+                </div>
+                <span class="manual-lock-hint" id="fanLockHint">Terkunci di Mode AUTO</span>
+              </div>
+              <div class="rail-action">
+                <button id="btnToggleFan" class="btn-toggle-manual" onclick="toggleManualFan()" disabled title="Terkunci di Mode AUTO">
+                  Nyalakan Kipas
+                </button>
+              </div>
+            </div>
+
+            <!-- Baris 3: Servo Rak Telur -->
+            <div class="rail-row" id="cardServo">
+              <div class="rail-info">
+                <div class="rail-title-line">
+                  <span class="rail-name">Rak Servo (GPIO 13)</span>
+                  <span class="actuator-status-text font-mono" id="servoAngleText">TENGAH 90°</span>
+                </div>
+                <div class="servo-positions-indicator">
+                  <span class="servo-pos-dot" id="servoPosLeft">KIRI 45°</span>
+                  <span class="servo-pos-dot active" id="servoPosCenter">TENGAH 90°</span>
+                  <span class="servo-pos-dot" id="servoPosRight">KANAN 135°</span>
+                </div>
+              </div>
+              <div class="rail-action">
+                <button id="btnTurnServo" class="btn btn-secondary" onclick="sendTurnServo()">
+                  Putar Rak Sekarang
+                </button>
+              </div>
+            </div>
+
+            <!-- Baris 4: Buzzer Alarm -->
+            <div class="rail-row rail-row-alarm" id="cardBuzzer">
+              <div class="rail-info">
+                <div class="rail-title-line">
+                  <span class="rail-name">Buzzer (GPIO 17)</span>
+                  <svg id="buzzerIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="buzzer-svg-status" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                  </svg>
+                </div>
+                <span class="actuator-status-text font-mono" id="buzzerStatusText">SENYAP (AMAN)</span>
+              </div>
+              <div class="rail-action">
+                <button id="btnMuteAlarm" class="btn btn-danger-action" onclick="sendMuteAlarm()">
+                  <span id="btnMuteAlarmText">Bisukan Alarm (30s)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- BARIS ANGKA BIASA TANPA KARTU BERBINGKAI (KELEMBAPAN, PINTU, PENETASAN) -->
+      <section class="metrics-strip" id="metricsStrip">
+        <!-- Metrik 2: Kelembapan -->
+        <div class="metric-item" id="kpiHumCard">
+          <div class="metric-head">
+            <span class="metric-label font-mono">KELEMBAPAN (DHT22)</span>
+            <span class="kpi-badge badge-optimal" id="humBadge">OPTIMAL</span>
+          </div>
+          <div class="metric-val-row">
+            <span class="metric-value font-mono" id="humValue">--.-</span>
+            <span class="metric-unit font-mono">% RH</span>
+          </div>
+          <div class="range-meter">
+            <div class="meter-bar">
+              <div class="meter-target-zone" style="left: 42.8%; width: 14.3%;"></div>
+              <div class="meter-fill fill-cyan" id="humMeterFill" style="width: 55%;"></div>
+            </div>
+          </div>
+          <span class="metric-note font-mono" id="humDiagnostic">Target ideal 50% – 60%</span>
         </div>
 
-        <div class="actuator-grid">
-          <!-- Actuator 1: Relay Heater -->
-          <div class="actuator-card" id="cardHeater">
-            <div class="actuator-top-row">
-              <div class="actuator-device-info">
-                <span class="actuator-id">RELAY 1 · GPIO 18</span>
-                <span class="actuator-title">Lampu Pemanas</span>
-              </div>
-              <div class="actuator-state-badge badge-off" id="heaterBadge">OFF</div>
-            </div>
-            <div class="actuator-body">
-              <span class="actuator-status-text font-mono" id="heaterStatusText">STANDBY / OFF</span>
-              <span class="actuator-desc font-mono">Batas: ON &lt; 37.0°C · OFF &gt;= 37.5°C</span>
-            </div>
-            <div class="actuator-action-wrap">
-              <button id="btnToggleHeater" class="btn-toggle-manual" onclick="toggleManualHeater()" disabled title="Terkunci di Mode AUTO">
-                Nyalakan Pemanas
-              </button>
-              <span class="manual-lock-hint" id="heaterLockHint">Terkunci di Mode AUTO</span>
-            </div>
+        <!-- Metrik 3: Keamanan Pintu LDR -->
+        <div class="metric-item" id="kpiDoorCard">
+          <div class="metric-head">
+            <span class="metric-label font-mono">PINTU (LDR GPIO 34)</span>
+            <span class="kpi-badge badge-optimal" id="doorBadge">TERTUTUP</span>
           </div>
+          <div class="metric-val-row" id="doorStatusDisplay">
+            <span class="metric-value font-mono" id="doorValue">DO: 1</span>
+            <span class="status-indicator-box" id="doorIcon">TUTUP</span>
+          </div>
+          <span class="status-text-large font-mono" id="doorStatusText">PINTU TERTUTUP (AMAN)</span>
+          <span class="metric-note font-mono" id="doorDiagnostic">Sinyal DO: HIGH (1) Ruang Inkubator Rapat</span>
+        </div>
 
-          <!-- Actuator 2: Cooling Fan -->
-          <div class="actuator-card" id="cardFan">
-            <div class="actuator-top-row">
-              <div class="actuator-device-info">
-                <span class="actuator-id">RELAY 2 · GPIO 27</span>
-                <span class="actuator-title">Kipas Pendingin DC</span>
-              </div>
-              <div class="actuator-state-badge badge-off" id="fanBadge">OFF</div>
-            </div>
-            <div class="actuator-body">
-              <div class="fan-status-row">
-                <svg id="fanIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="fan-static-svg">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 12c-2.5 0-4.5 2-4.5 4.5S9.5 21 12 21s4.5-2 4.5-4.5S14.5 12 12 12zm0 0c0-2.5 2-4.5 4.5-4.5S21 9.5 21 12s-2 4.5-4.5 4.5S12 14.5 12 12zm0 0c2.5 0 4.5-2 4.5-4.5S14.5 3 12 3 7.5 5 7.5 7.5 9.5 12 12 12zm0 0c0 2.5-2 4.5-4.5 4.5S3 14.5 3 12s2-4.5 4.5-4.5S12 9.5 12 12z" />
-                </svg>
-                <span class="actuator-status-text font-mono" id="fanStatusText">STANDBY / OFF</span>
-              </div>
-              <span class="actuator-desc font-mono">Batas: ON &gt; 38.5°C · OFF &lt;= 38.0°C</span>
-            </div>
-            <div class="actuator-action-wrap">
-              <button id="btnToggleFan" class="btn-toggle-manual" onclick="toggleManualFan()" disabled title="Terkunci di Mode AUTO">
-                Nyalakan Kipas
-              </button>
-              <span class="manual-lock-hint" id="fanLockHint">Terkunci di Mode AUTO</span>
+        <!-- Metrik 4: Monitor Penetasan PIR -->
+        <div class="metric-item" id="kpiHatchCard">
+          <div class="metric-head">
+            <span class="metric-label font-mono">PENETASAN (PIR GPIO 14)</span>
+            <span class="kpi-badge badge-off" id="hatchBadge">NONAKTIF</span>
+          </div>
+          <div class="metric-val-row" id="hatchStatusDisplay">
+            <span class="status-indicator-box" id="hatchIcon">SIAP</span>
+            <span class="status-text-large font-mono" id="hatchStatusText">NONAKTIF (HARI 1-17)</span>
+          </div>
+          <div class="metric-actions-row">
+            <button id="btnToggleHatchMonitor" class="btn-toggle-hatch" onclick="toggleHatchMonitor()">
+              <span class="toggle-dot"></span>
+              <span id="btnHatchMonitorText">Monitoring: NONAKTIF</span>
+            </button>
+            <div class="hatch-action-wrap" id="hatchActionWrap" style="display:none;">
+              <button class="btn btn-hatch-reset-card" onclick="sendResetHatch()">Reset Status Penetasan</button>
             </div>
           </div>
-
-          <!-- Actuator 3: Servo Tray 3 Posisi -->
-          <div class="actuator-card" id="cardServo">
-            <div class="actuator-top-row">
-              <div class="actuator-device-info">
-                <span class="actuator-id">SERVO · GPIO 13</span>
-                <span class="actuator-title">Pembalik Rak Telur</span>
-              </div>
-              <span class="servo-periodic-note font-mono">SIKLUS 3 POSISI</span>
-            </div>
-            <div class="actuator-body">
-              <span class="actuator-status-text font-mono" id="servoAngleText">TENGAH 90°</span>
-              <div class="servo-positions-indicator">
-                <span class="servo-pos-dot" id="servoPosLeft">KIRI 45°</span>
-                <span class="servo-pos-dot active" id="servoPosCenter">TENGAH 90°</span>
-                <span class="servo-pos-dot" id="servoPosRight">KANAN 135°</span>
-              </div>
-            </div>
-            <div class="actuator-action-wrap">
-              <button id="btnTurnServo" class="btn btn-secondary" onclick="sendTurnServo()">
-                Putar Rak Sekarang
-              </button>
-              <span class="manual-lock-hint">Interval Otomatis: 10s (Simulasi)</span>
-            </div>
-          </div>
-
-          <!-- Actuator 4: Buzzer Alarm -->
-          <div class="actuator-card" id="cardBuzzer">
-            <div class="actuator-top-row">
-              <div class="actuator-device-info">
-                <span class="actuator-id">ALARM · GPIO 17</span>
-                <span class="actuator-title">Buzzer Peringatan</span>
-              </div>
-              <svg id="buzzerIconSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="buzzer-svg-status">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-              </svg>
-            </div>
-            <div class="actuator-body">
-              <span class="actuator-status-text font-mono" id="buzzerStatusText">SENYAP (AMAN)</span>
-              <span class="actuator-desc font-mono">Aktif saat suhu kritis atau pintu terbuka</span>
-            </div>
-            <div class="actuator-action-wrap">
-              <button id="btnMuteAlarm" class="btn btn-danger-action" onclick="sendMuteAlarm()">
-                <span id="btnMuteAlarmText">Mute Alarm (30s)</span>
-              </button>
-              <span class="manual-lock-hint">Pewaktu senyap 30 detik</span>
-            </div>
-          </div>
+          <span class="metric-note font-mono" id="hatchDiagnostic">Filter Servo 5s · Konfirmasi 4s</span>
         </div>
       </section>
 
-      <!-- MODUL 3: REAL-TIME DUAL LINE CHART -->
-      <section class="chart-section card-box" id="chartSection">
-        <div class="card-box-header">
-          <div class="card-box-title-wrap">
+      <!-- MODUL 3: GRAFIK LEBAR PENUH -->
+      <section class="chart-section" id="chartSection">
+        <div class="section-line-head">
+          <div>
             <h2>Grafik Telemetri Real-Time</h2>
-            <p class="subtitle">Area arsir abu-abu menandai rentang aman hysteresis suhu (37.0°C – 38.5°C)</p>
+            <p class="subtitle">25 titik terakhir · area hijau menandai zona hysteresis suhu 37.0°C – 38.5°C</p>
           </div>
           <div class="chart-legend-custom">
             <span class="legend-item"><span class="legend-swatch swatch-temp"></span> Suhu (°C)</span>
             <span class="legend-item"><span class="legend-swatch swatch-hum"></span> Kelembapan (%)</span>
-            <span class="legend-item"><span class="legend-swatch swatch-zone"></span> Zona Hysteresis</span>
+            <span class="legend-item"><span class="legend-swatch swatch-zone"></span> Zona 37.0–38.5°C</span>
           </div>
         </div>
         <div class="chart-wrapper">
@@ -352,43 +303,44 @@
         </div>
       </section>
 
-      <!-- MODUL 5: TABEL LOG AKTIVITAS TERMINAL -->
-      <section class="logs-section card-box" id="logsSection">
-        <div class="card-box-header">
-          <div class="card-box-title-wrap">
-            <h2>Log Peristiwa Inkubator</h2>
-            <p class="subtitle">Pencatatan real-time telemetri, pergantian siklus aktuator, dan perintah kontrol</p>
-          </div>
-          <div class="log-controls">
+      <!-- MODUL 5: LACI LOG AKTIVITAS (BISA DILIPAT) -->
+      <details class="logs-drawer" id="logsSection">
+        <summary class="logs-drawer-summary">
+          <span class="drawer-title">Log Peristiwa Inkubator</span>
+          <span class="drawer-meta">
             <span class="log-counter font-mono" id="logCounter">0 events</span>
-            <button class="btn btn-ghost" onclick="clearActivityLogs()">
-              Bersihkan Log
-            </button>
+            <span class="drawer-toggle-label font-mono">Buka / Tutup</span>
+          </span>
+        </summary>
+        <div class="logs-drawer-body">
+          <div class="logs-toolbar">
+            <span class="subtitle">Maksimal 100 entri terbaru, timestamp milidetik</span>
+            <button class="btn btn-ghost" onclick="clearActivityLogs()">Bersihkan Log</button>
+          </div>
+          <div class="table-responsive">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th style="width: 130px;">WAKTU</th>
+                  <th style="width: 110px;">SUMBER</th>
+                  <th style="width: 120px;">STATUS</th>
+                  <th>RINCIAN PERISTIWA</th>
+                </tr>
+              </thead>
+              <tbody id="logTableBody">
+                <tr class="empty-row" id="emptyLogRow">
+                  <td colspan="4" class="text-muted text-center font-mono">Menunggu telemetri pertama dari ESP32...</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
-        <div class="table-responsive">
-          <table class="log-table">
-            <thead>
-              <tr>
-                <th style="width: 140px;">WAKTU</th>
-                <th style="width: 120px;">SUMBER</th>
-                <th style="width: 130px;">STATUS</th>
-                <th>RINCIAN PERISTIWA</th>
-              </tr>
-            </thead>
-            <tbody id="logTableBody">
-              <tr class="empty-row" id="emptyLogRow">
-                <td colspan="4" class="text-muted text-center font-mono">Menunggu telemetri pertama dari ESP32...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+      </details>
     </main>
 
     <footer class="app-footer">
       <div class="footer-left">
-        <span>EGG-GUARD IoT v2.1 (UTS)</span> &bull; <span>Broker EMQX: broker.emqx.io</span>
+        <span>EGG-GUARD IoT v2.1</span> &bull; <span>Broker EMQX: broker.emqx.io</span>
       </div>
       <div class="footer-right font-mono">
         Topik: <span class="badge-code">incubator/esp32-01/*</span>

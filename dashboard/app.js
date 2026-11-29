@@ -144,6 +144,8 @@ const DOM = {
 document.addEventListener('DOMContentLoaded', () => {
   document.body.classList.add('no-telemetry', 'esp32-offline');
   initTheme();
+  initTechMode();
+  initDrawerTabs();
   initCycleStrip();
   initChart();
   initMQTT();
@@ -527,6 +529,7 @@ function handleTelemetryMessage(jsonStr) {
   const now = new Date();
   const timeLabel = now.toTimeString().split(' ')[0];
   DOM.lastSeenTime.textContent = timeLabel;
+  updateRawTelemetryView(data, timeLabel);
 
   // Pastikan status ESP32 dianggap ONLINE jika telemetri masuk
   document.body.classList.remove('no-telemetry', 'esp32-offline');
@@ -1028,6 +1031,7 @@ function sendCommand(cmdObj) {
   const payloadStr = JSON.stringify(cmdObj);
   console.log('[MQTT TX Command]', payloadStr);
   mqttClient.publish(MQTT_CONFIG.topics.command, payloadStr, { qos: 1 });
+  updateRawCommandView(cmdObj);
 }
 
 function sendTurnServo() {
@@ -1320,13 +1324,18 @@ let currentCycleDay = null;
 function renderCycleStrip(dateStr) {
   const dayEl = document.getElementById('cycleDayText');
   const phaseEl = document.getElementById('cyclePhaseBadge');
+  const headerChip = document.getElementById('headerCycleSummary');
   if (!dayEl || !phaseEl) return;
 
   if (!dateStr) {
     currentCycleDay = null;
-    dayEl.textContent = 'Siklus 21 Hari: tanggal mulai belum diisi';
-    phaseEl.textContent = 'Fase Pengeraman (1–17)';
+    dayEl.textContent = 'Siklus 21 hari belum diatur';
+    phaseEl.textContent = 'Fase pengeraman (hari 1–17)';
     phaseEl.classList.remove('is-hatch-phase');
+    if (headerChip) {
+      headerChip.textContent = '';
+      headerChip.classList.add('hidden');
+    }
     updateCycleSuggestion(lastState.hatchMonitorEnabled);
     return;
   }
@@ -1338,15 +1347,21 @@ function renderCycleStrip(dateStr) {
   currentCycleDay = Math.max(1, diffDays);
 
   const clampedDay = Math.min(currentCycleDay, 21);
-  dayEl.textContent = currentCycleDay > 21
-    ? `Hari ke-${currentCycleDay} (melewati siklus 21 hari)`
+  const summaryText = currentCycleDay > 21
+    ? `Hari ke-${currentCycleDay} (lewat siklus)`
     : `Hari ke-${clampedDay} dari 21`;
+  dayEl.textContent = summaryText;
+
+  if (headerChip) {
+    headerChip.textContent = summaryText;
+    headerChip.classList.remove('hidden');
+  }
 
   if (currentCycleDay >= 18) {
-    phaseEl.textContent = 'Fase Penetasan (18–21)';
+    phaseEl.textContent = 'Fase penetasan (hari 18–21)';
     phaseEl.classList.add('is-hatch-phase');
   } else {
-    phaseEl.textContent = 'Fase Pengeraman (1–17)';
+    phaseEl.textContent = 'Fase pengeraman (hari 1–17)';
     phaseEl.classList.remove('is-hatch-phase');
   }
   updateCycleSuggestion(lastState.hatchMonitorEnabled);
@@ -1386,4 +1401,102 @@ function initCycleStrip() {
     }
     renderCycleStrip(val);
   });
+}
+
+// ================= MODE TEKNIS & DATA MENTAH & TAB LACI =================
+function setDrawerTab(tabName) {
+  const tabs = [
+    { name: 'log', btn: 'tabBtnLog', panel: 'tabPanelLog' },
+    { name: 'raw', btn: 'tabBtnRaw', panel: 'tabPanelRaw' },
+    { name: 'cycle', btn: 'tabBtnCycle', panel: 'tabPanelCycle' }
+  ];
+  tabs.forEach((t) => {
+    const btnEl = document.getElementById(t.btn);
+    const panelEl = document.getElementById(t.panel);
+    const active = (t.name === tabName);
+    if (btnEl) {
+      btnEl.classList.toggle('active', active);
+      btnEl.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+    if (panelEl) {
+      panelEl.classList.toggle('hidden', !active);
+    }
+  });
+}
+
+function initDrawerTabs() {
+  const map = [
+    ['tabBtnLog', 'log'],
+    ['tabBtnRaw', 'raw'],
+    ['tabBtnCycle', 'cycle']
+  ];
+  map.forEach(([id, tabName]) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener('click', () => setDrawerTab(tabName));
+  });
+
+  const copyBtn = document.getElementById('btnCopyRawTelemetry');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', () => {
+      const pre = document.getElementById('rawTelemetryPre');
+      if (!pre || !navigator.clipboard) return;
+      navigator.clipboard.writeText(pre.textContent).then(() => {
+        copyBtn.textContent = 'Tersalin';
+        setTimeout(() => { copyBtn.textContent = 'Salin JSON'; }, 1500);
+      }).catch(() => {});
+    });
+  }
+}
+
+function applyTechMode(enabled) {
+  document.body.classList.toggle('tech-mode', enabled);
+  const btn = document.getElementById('btnTechMode');
+  if (btn) btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+
+  const techConn = document.getElementById('techHeaderConnection');
+  if (techConn) techConn.classList.toggle('hidden', !enabled);
+
+  const labels = {
+    tempTitleLabel: enabled ? 'Suhu ruang inkubator (DHT22 · GPIO 4)' : 'Suhu ruang inkubator',
+    humTitleLabel: enabled ? 'Kelembapan (DHT22 · GPIO 4)' : 'Kelembapan',
+    doorTitleLabel: enabled ? 'Pintu inkubator (LDR · GPIO 34)' : 'Pintu inkubator',
+    hatchTitleLabel: enabled ? 'Monitor penetasan (PIR · GPIO 14)' : 'Monitor penetasan',
+    heaterTitleLabel: enabled ? 'Pemanas (Relay · GPIO 18)' : 'Pemanas',
+    fanTitleLabel: enabled ? 'Kipas pendingin (Relay · GPIO 27)' : 'Kipas pendingin',
+    servoTitleLabel: enabled ? 'Rak pembalik telur (Servo · GPIO 13)' : 'Rak pembalik telur',
+    buzzerTitleLabel: enabled ? 'Alarm (Buzzer · GPIO 17)' : 'Alarm'
+  };
+  Object.keys(labels).forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = labels[id];
+  });
+
+  if (enabled) {
+    const drawer = document.getElementById('logsSection');
+    if (drawer) drawer.open = true;
+    setDrawerTab('raw');
+  }
+}
+
+function initTechMode() {
+  const btn = document.getElementById('btnTechMode');
+  if (!btn) return;
+  applyTechMode(false);
+  btn.addEventListener('click', () => {
+    const next = !document.body.classList.contains('tech-mode');
+    applyTechMode(next);
+  });
+}
+
+function updateRawTelemetryView(data, timeLabel) {
+  const pre = document.getElementById('rawTelemetryPre');
+  if (!pre) return;
+  pre.textContent = `// Diterima ${timeLabel} (${MQTT_CONFIG.topics.telemetry})\n` + JSON.stringify(data, null, 2);
+}
+
+function updateRawCommandView(cmdObj) {
+  const pre = document.getElementById('rawCommandPre');
+  if (!pre) return;
+  const nowStr = new Date().toTimeString().split(' ')[0];
+  pre.textContent = `// Dikirim ${nowStr} (${MQTT_CONFIG.topics.command})\n` + JSON.stringify(cmdObj, null, 2);
 }

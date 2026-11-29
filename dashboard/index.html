@@ -43,25 +43,13 @@
   </div>
 
   <div class="app-container" id="appContainer">
-    <!-- PITA SIKLUS 21 HARI (DISEDERHANAKAN, DIPINDAH PENUH KE LACI DI TAHAP 5) -->
-    <section id="cycleStripSlot" class="cycle-strip" aria-label="Siklus inkubasi 21 hari">
-      <div class="cycle-main">
-        <span class="cycle-day" id="cycleDayText">Siklus 21 hari belum diatur</span>
-        <span class="cycle-phase" id="cyclePhaseBadge">Fase pengeraman (hari 1–17)</span>
-        <span class="cycle-suggestion hidden" id="cycleSuggestion">Sudah masuk fase penetasan, aktifkan monitoring.</span>
-      </div>
-      <div class="cycle-controls">
-        <label for="cycleStartDate" class="cycle-date-label">Tanggal mulai:</label>
-        <input type="date" id="cycleStartDate" class="cycle-date-input" aria-label="Tanggal mulai inkubasi">
-      </div>
-    </section>
-
     <!-- MODUL 1: HEADER & KALIMAT STATUS -->
     <header class="app-header">
       <div class="header-top-row">
         <div class="brand-title-wrap">
           <h1>EGG-GUARD</h1>
           <span class="version-tag">v2.1</span>
+          <span class="header-cycle-chip hidden" id="headerCycleSummary"></span>
         </div>
         <div class="header-status-inline">
           <!-- Satu indikator koneksi gabungan -->
@@ -91,6 +79,9 @@
             <span>Mode</span>
             <span class="status-val" id="modeText">AUTO</span>
           </span>
+          <button type="button" id="btnTechMode" class="btn-theme-toggle" aria-pressed="false">
+            Mode teknis
+          </button>
           <button type="button" id="btnThemeToggle" class="btn-theme-toggle" aria-label="Ganti tema gelap atau terang">
             Tema terang
           </button>
@@ -110,7 +101,7 @@
         <div class="twin-panel surface-box" id="kpiTempCard">
           <div class="twin-panel-head">
             <div class="twin-head-left">
-              <span class="section-label">Suhu ruang inkubator</span>
+              <span class="section-label" id="tempTitleLabel">Suhu ruang inkubator</span>
               <div class="temp-hero-readout">
                 <span class="temp-hero-number tabular-nums" id="tempValue">Belum ada data</span>
                 <span class="temp-hero-unit" id="tempUnitText">°C</span>
@@ -312,7 +303,7 @@
         <!-- Kelembapan -->
         <div class="metric-item" id="kpiHumCard">
           <div class="metric-head">
-            <span class="metric-label">Kelembapan</span>
+            <span class="metric-label" id="humTitleLabel">Kelembapan</span>
             <span class="status-text-badge" id="humBadge">Menunggu</span>
           </div>
           <div class="metric-val-row">
@@ -384,36 +375,85 @@
         </div>
       </section>
 
-      <!-- MODUL 5: LACI LOG AKTIVITAS -->
+      <!-- MODUL 5: LACI BAWAH BERTAB (LOG, DATA MENTAH, SIKLUS 21 HARI) -->
       <details class="logs-drawer" id="logsSection">
         <summary class="logs-drawer-summary">
-          <span class="drawer-title">Log peristiwa</span>
+          <span class="drawer-title">Panel bawah: Log, Data mentah &amp; Siklus</span>
           <span class="drawer-meta">
             <span class="log-counter font-mono" id="logCounter">0 entri</span>
             <span class="drawer-toggle-label">Buka / tutup</span>
           </span>
         </summary>
         <div class="logs-drawer-body">
-          <div class="logs-toolbar">
-            <span class="subtitle">Maksimal 100 entri terbaru</span>
-            <button class="btn btn-ghost" onclick="clearActivityLogs()">Bersihkan log</button>
+          <div class="drawer-tabs" role="tablist" aria-label="Tab laci bawah">
+            <button type="button" role="tab" id="tabBtnLog" class="drawer-tab-btn active" aria-selected="true" aria-controls="tabPanelLog">Log peristiwa</button>
+            <button type="button" role="tab" id="tabBtnRaw" class="drawer-tab-btn" aria-selected="false" aria-controls="tabPanelRaw">Data mentah</button>
+            <button type="button" role="tab" id="tabBtnCycle" class="drawer-tab-btn" aria-selected="false" aria-controls="tabPanelCycle">Siklus 21 hari</button>
           </div>
-          <div class="table-responsive">
-            <table class="log-table">
-              <thead>
-                <tr>
-                  <th style="width: 120px;">Waktu</th>
-                  <th style="width: 90px;">Sumber</th>
-                  <th style="width: 110px;">Status</th>
-                  <th>Keterangan</th>
-                </tr>
-              </thead>
-              <tbody id="logTableBody">
-                <tr class="empty-row" id="emptyLogRow">
-                  <td colspan="4" class="text-muted text-center font-mono">Menunggu telemetri pertama dari ESP32...</td>
-                </tr>
-              </tbody>
-            </table>
+
+          <!-- Tab 1: Log peristiwa -->
+          <div id="tabPanelLog" class="drawer-tab-panel" role="tabpanel" aria-labelledby="tabBtnLog">
+            <div class="logs-toolbar">
+              <span class="subtitle">Maksimal 100 entri terbaru</span>
+              <button class="btn btn-ghost" onclick="clearActivityLogs()">Bersihkan log</button>
+            </div>
+            <div class="table-responsive">
+              <table class="log-table">
+                <thead>
+                  <tr>
+                    <th style="width: 120px;">Waktu</th>
+                    <th style="width: 90px;">Sumber</th>
+                    <th style="width: 110px;">Status</th>
+                    <th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody id="logTableBody">
+                  <tr class="empty-row" id="emptyLogRow">
+                    <td colspan="4" class="text-muted text-center font-mono">Menunggu telemetri pertama dari ESP32...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab 2: Data mentah MQTT -->
+          <div id="tabPanelRaw" class="drawer-tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnRaw">
+            <div class="raw-topics-bar font-mono">
+              <span>Broker: wss://broker.emqx.io:8084/mqtt</span>
+              <span>Status: incubator/esp32-01/status</span>
+              <span>Telemetry: incubator/esp32-01/telemetry</span>
+              <span>Command: incubator/esp32-01/command</span>
+            </div>
+            <div class="raw-grid">
+              <div class="raw-box">
+                <div class="raw-box-head">
+                  <span>Telemetry terakhir</span>
+                  <button type="button" id="btnCopyRawTelemetry" class="btn btn-ghost">Salin JSON</button>
+                </div>
+                <pre id="rawTelemetryPre" class="raw-pre font-mono">Belum ada payload telemetry diterima.</pre>
+              </div>
+              <div class="raw-box">
+                <div class="raw-box-head">
+                  <span>Command terakhir</span>
+                </div>
+                <pre id="rawCommandPre" class="raw-pre font-mono">Belum ada perintah dikirim dari dashboard.</pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Siklus 21 hari -->
+          <div id="tabPanelCycle" class="drawer-tab-panel hidden" role="tabpanel" aria-labelledby="tabBtnCycle">
+            <section id="cycleStripSlot" class="cycle-strip" aria-label="Siklus inkubasi 21 hari">
+              <div class="cycle-main">
+                <span class="cycle-day" id="cycleDayText">Siklus 21 hari belum diatur</span>
+                <span class="cycle-phase" id="cyclePhaseBadge">Fase pengeraman (hari 1–17)</span>
+                <span class="cycle-suggestion hidden" id="cycleSuggestion">Sudah masuk fase penetasan, aktifkan monitoring.</span>
+              </div>
+              <div class="cycle-controls">
+                <label for="cycleStartDate" class="cycle-date-label">Tanggal mulai inkubasi:</label>
+                <input type="date" id="cycleStartDate" class="cycle-date-input" aria-label="Tanggal mulai inkubasi">
+              </div>
+            </section>
           </div>
         </div>
       </details>

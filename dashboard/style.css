@@ -389,11 +389,31 @@ body.esp32-offline #btnToggleHatchMonitor {
   margin-bottom: 2px;
 }
 
+.temp-hero-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .temp-hero-readout {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.sparkline-svg {
+  width: 120px;
+  height: 28px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.sparkline-svg.sparkline-sm {
+  width: 84px;
+  height: 24px;
+  align-self: center;
 }
 
 .temp-hero-number {
@@ -446,25 +466,37 @@ body.esp32-offline #btnToggleHatchMonitor {
   border: 1px solid var(--heat);
 }
 
-/* Meter Suhu */
-.range-meter { display: flex; flex-direction: column; gap: 5px; }
+/* Meter Suhu & Kelembapan (3px tipis tanpa gradien) */
+.range-meter { display: flex; flex-direction: column; gap: 6px; }
 
 .meter-bar {
   position: relative;
-  height: 8px;
-  background: var(--bg);
-  border-radius: var(--radius);
-  overflow: hidden;
-  border: 1px solid var(--line);
+  height: 3px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: visible;
 }
 
-.primary-meter .meter-bar { height: 10px; }
+.primary-meter .meter-bar { height: 3px; }
 
 .meter-fill {
+  position: relative;
   height: 100%;
   width: 0%;
   background: var(--ok);
+  border-radius: 2px;
   transition: width 0.15s ease, background-color 0.15s ease;
+}
+
+.primary-meter .meter-fill::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: -3px;
+  width: 3px;
+  height: 9px;
+  background: var(--text);
+  border-radius: 1px;
 }
 
 .fill-cyan { background: var(--cool); }
@@ -472,11 +504,11 @@ body.esp32-offline #btnToggleHatchMonitor {
 
 .meter-target-zone {
   position: absolute;
-  top: 0;
-  height: 100%;
+  top: -2px;
+  height: 7px;
   background: var(--ok-bg);
-  border-left: 1px dashed var(--ok);
-  border-right: 1px dashed var(--ok);
+  border-left: 1px solid var(--ok);
+  border-right: 1px solid var(--ok);
 }
 
 .meter-scale {
@@ -571,14 +603,35 @@ body.esp32-offline #btnToggleHatchMonitor {
 
 .servo-positions-indicator {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-top: 2px;
+  margin-top: 3px;
   font-size: 0.76rem;
   color: var(--text-2);
 }
 
-.servo-pos-dot.active { color: var(--text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.servo-pos-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.servo-pos-dot::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-2);
+  background: transparent;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.servo-pos-dot.active { color: var(--text); font-weight: 600; }
+.servo-pos-dot.active::before {
+  border-color: var(--text);
+  background: var(--text);
+}
 .manual-lock-hint { font-size: 0.76rem; color: var(--text-2); }
 .manual-lock-hint.unlocked { color: var(--ok); }
 

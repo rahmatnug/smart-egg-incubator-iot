@@ -241,9 +241,9 @@ function initChart() {
           data: [],
           borderColor: tc.heat,
           backgroundColor: 'transparent',
-          borderWidth: 2,
-          pointRadius: 2.5,
-          pointHoverRadius: 5,
+          borderWidth: 1.5,
+          pointRadius: 0,
+          pointHoverRadius: 4,
           pointBackgroundColor: tc.heat,
           tension: 0.25,
           yAxisID: 'yTemp'
@@ -253,9 +253,9 @@ function initChart() {
           data: [],
           borderColor: tc.cool,
           backgroundColor: 'transparent',
-          borderWidth: 1.8,
-          pointRadius: 2.5,
-          pointHoverRadius: 5,
+          borderWidth: 1,
+          pointRadius: 0,
+          pointHoverRadius: 4,
           pointBackgroundColor: tc.cool,
           tension: 0.25,
           yAxisID: 'yHum'
@@ -265,7 +265,7 @@ function initChart() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 150 },
+      animation: false,
       interaction: {
         mode: 'index',
         intersect: false
@@ -285,7 +285,7 @@ function initChart() {
       },
       scales: {
         x: {
-          grid: { color: tc.line },
+          grid: { display: false },
           ticks: {
             color: tc.text2,
             font: { family: 'system-ui, -apple-system, sans-serif', size: 10 }
@@ -296,7 +296,7 @@ function initChart() {
           position: 'left',
           min: 32,
           max: 42,
-          grid: { color: tc.line },
+          grid: { color: tc.line, lineWidth: 0.5 },
           ticks: {
             color: tc.heat,
             font: { family: 'system-ui, -apple-system, sans-serif', size: 10 },
@@ -349,7 +349,6 @@ function updateChartTheme() {
   opts.plugins.tooltip.bodyColor = tc.text2;
   opts.plugins.tooltip.borderColor = tc.line;
 
-  opts.scales.x.grid.color = tc.line;
   opts.scales.x.ticks.color = tc.text2;
   opts.scales.yTemp.grid.color = tc.line;
   opts.scales.yTemp.ticks.color = tc.heat;
@@ -358,6 +357,58 @@ function updateChartTheme() {
   opts.scales.yHum.title.color = tc.cool;
 
   telemetryChart.update('none');
+  renderSparklines();
+}
+
+// ================= SPARKLINE SVG TIPIS =================
+function renderSparkline(lineId, dotId, values, width, height, defaultMin, defaultMax) {
+  const line = document.getElementById(lineId);
+  const dot = document.getElementById(dotId);
+  if (!line || !dot) return;
+
+  const clean = (values || []).filter((v) => typeof v === 'number' && !isNaN(v));
+  if (clean.length === 0) {
+    line.setAttribute('points', '');
+    dot.classList.add('hidden');
+    return;
+  }
+
+  const minVal = Math.min(defaultMin, ...clean);
+  const maxVal = Math.max(defaultMax, ...clean);
+  const span = maxVal - minVal || 1;
+  const pad = 2;
+  const usableH = height - pad * 2;
+
+  const pts = clean.map((v, idx) => {
+    const x = clean.length === 1 ? width - pad : (idx / (clean.length - 1)) * (width - pad * 2) + pad;
+    const y = pad + (1 - (v - minVal) / span) * usableH;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
+  line.setAttribute('points', pts.join(' '));
+
+  const lastPt = pts[pts.length - 1].split(',');
+  dot.setAttribute('cx', lastPt[0]);
+  dot.setAttribute('cy', lastPt[1]);
+  dot.classList.remove('hidden');
+
+  if (lineId === 'tempSparkLine') {
+    const zone = document.getElementById('tempSparkZone');
+    if (zone) {
+      const yTop = pad + (1 - (38.5 - minVal) / span) * usableH;
+      const yBot = pad + (1 - (37.0 - minVal) / span) * usableH;
+      zone.setAttribute('y', Math.max(0, yTop).toFixed(1));
+      zone.setAttribute('height', Math.max(1, yBot - yTop).toFixed(1));
+    }
+  }
+}
+
+function renderSparklines() {
+  if (!telemetryChart) return;
+  const tempData = telemetryChart.data.datasets[0].data;
+  const humData = telemetryChart.data.datasets[1].data;
+  renderSparkline('tempSparkLine', 'tempSparkDot', tempData, 120, 28, 35, 40);
+  renderSparkline('humSparkLine', 'humSparkDot', humData, 96, 28, 40, 75);
 }
 
 function updateChart(timeLabel, temp, hum) {
@@ -378,6 +429,58 @@ function updateChart(timeLabel, temp, hum) {
   }
 
   telemetryChart.update('none');
+  renderSparklines();
+}
+
+// ================= SPARKLINE SVG TIPIS =================
+function renderSparkline(lineId, dotId, values, width, height, defaultMin, defaultMax) {
+  const line = document.getElementById(lineId);
+  const dot = document.getElementById(dotId);
+  if (!line || !dot) return;
+
+  const clean = (values || []).filter((v) => typeof v === 'number' && !isNaN(v));
+  if (clean.length === 0) {
+    line.setAttribute('points', '');
+    dot.classList.add('hidden');
+    return;
+  }
+
+  const minVal = Math.min(defaultMin, ...clean);
+  const maxVal = Math.max(defaultMax, ...clean);
+  const span = maxVal - minVal || 1;
+  const pad = 2;
+  const usableH = height - pad * 2;
+
+  const pts = clean.map((v, idx) => {
+    const x = clean.length === 1 ? width - pad : (idx / (clean.length - 1)) * (width - pad * 2) + pad;
+    const y = pad + (1 - (v - minVal) / span) * usableH;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
+  line.setAttribute('points', pts.join(' '));
+
+  const lastPt = pts[pts.length - 1].split(',');
+  dot.setAttribute('cx', lastPt[0]);
+  dot.setAttribute('cy', lastPt[1]);
+  dot.classList.remove('hidden');
+
+  if (lineId === 'tempSparkLine') {
+    const zone = document.getElementById('tempSparkZone');
+    if (zone) {
+      const yTop = pad + (1 - (38.5 - minVal) / span) * usableH;
+      const yBot = pad + (1 - (37.0 - minVal) / span) * usableH;
+      zone.setAttribute('y', Math.max(0, yTop).toFixed(1));
+      zone.setAttribute('height', Math.max(1, yBot - yTop).toFixed(1));
+    }
+  }
+}
+
+function renderSparklines() {
+  if (!telemetryChart) return;
+  const tempData = telemetryChart.data.datasets[0].data;
+  const humData = telemetryChart.data.datasets[1].data;
+  renderSparkline('tempSparkLine', 'tempSparkDot', tempData, 120, 28, 35, 40);
+  renderSparkline('humSparkLine', 'humSparkDot', humData, 96, 28, 40, 75);
 }
 
 // ================= MQTT CONNECTION =================

@@ -95,10 +95,11 @@
     </header>
 
     <main class="dashboard-grid">
-      <!-- AREA UTAMA: METRIK & KONTROL -->
+      <!-- AREA UTAMA: DUA KOLOM RINGAN (KIRI 60% METRIK + GRAFIK, KANAN 40% KONTROL) -->
       <section class="workspace-grid">
-        <!-- KOLOM KIRI: DAFTAR BARIS PARAMETER -->
-        <section class="metrics-list surface-box" id="metricsStrip">
+        <div class="left-column">
+          <!-- DAFTAR BARIS PARAMETER -->
+          <section class="metrics-list" id="metricsStrip">
             <!-- Baris 1: Suhu (angka terbesar) -->
             <div class="metric-row metric-row-temp" id="kpiTempCard">
               <div class="metric-row-top">
@@ -200,8 +201,27 @@
             </div>
           </section>
 
-          <!-- KOLOM KANAN: MODUL 4: KONTROL PERANGKAT (SATU BARIS PER PERANGKAT) -->
-          <section class="control-rail surface-box" id="controlSection">
+          <!-- MODUL 3: GRAFIK UTAMA DI KOLOM KIRI -->
+          <section class="chart-section" id="chartSection">
+            <div class="section-line-head">
+              <div>
+                <h2>Grafik suhu dan kelembapan</h2>
+                <p class="subtitle">25 titik terakhir · zona hijau menandai rentang ideal 37.0–38.5°C</p>
+              </div>
+              <div class="chart-legend-custom">
+                <span class="legend-item"><span class="legend-swatch swatch-temp"></span> Suhu (°C)</span>
+                <span class="legend-item"><span class="legend-swatch swatch-hum"></span> Kelembapan (%)</span>
+                <span class="legend-item"><span class="legend-swatch swatch-zone"></span> Zona 37.0–38.5°C</span>
+              </div>
+            </div>
+            <div class="chart-wrapper">
+              <canvas id="telemetryChart"></canvas>
+            </div>
+          </section>
+        </div>
+
+        <!-- KOLOM KANAN: MODUL 4: KONTROL PERANGKAT (SATU BARIS PER PERANGKAT) -->
+        <section class="control-rail" id="controlSection">
             <div class="rail-header">
               <h2>Kontrol perangkat</h2>
               <div class="mode-toggle-group">
@@ -291,24 +311,6 @@
               </div>
             </div>
           </section>
-      </section>
-
-      <!-- MODUL 3: GRAFIK LEBAR PENUH -->
-      <section class="chart-section" id="chartSection">
-        <div class="section-line-head">
-          <div>
-            <h2>Grafik suhu dan kelembapan</h2>
-            <p class="subtitle">25 titik terakhir · zona hijau menandai rentang ideal 37.0–38.5°C</p>
-          </div>
-          <div class="chart-legend-custom">
-            <span class="legend-item"><span class="legend-swatch swatch-temp"></span> Suhu (°C)</span>
-            <span class="legend-item"><span class="legend-swatch swatch-hum"></span> Kelembapan (%)</span>
-            <span class="legend-item"><span class="legend-swatch swatch-zone"></span> Zona 37.0–38.5°C</span>
-          </div>
-        </div>
-        <div class="chart-wrapper">
-          <canvas id="telemetryChart"></canvas>
-        </div>
       </section>
 
       <!-- MODUL 5: LACI BAWAH BERTAB (LOG, DATA MENTAH, SIKLUS 21 HARI) -->

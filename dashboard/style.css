@@ -324,9 +324,16 @@ body.esp32-offline #btnToggleHatchMonitor {
 
 .workspace-grid {
   display: grid;
-  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+  gap: 28px;
   align-items: start;
+}
+
+.left-column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
 }
 
 /* Satu tingkat panel tanpa kotak bersarang */
@@ -335,6 +342,12 @@ body.esp32-offline #btnToggleHatchMonitor {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 20px;
+  min-width: 0;
+}
+
+.control-rail {
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
   min-width: 0;
 }
 
@@ -926,27 +939,29 @@ body.esp32-offline .rail-action button { display: none !important; }
 
 /* ================= RESPONSIVE ================= */
 @media (max-width: 1024px) {
-  .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+  .workspace-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .control-rail {
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+  }
   .raw-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 640px) {
   .app-container { padding: 12px; gap: 14px; }
   .workspace-grid { display: contents; }
+  .left-column { display: contents; }
   #controlSection {
     order: 1;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 16px;
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0;
   }
-  #metricsStrip {
-    order: 2;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 16px;
-  }
+  #metricsStrip { order: 2; }
   #chartSection { order: 3; }
   #logsSection { order: 4; }
 

@@ -1,6 +1,6 @@
 /* ============================================================
-   EGG-GUARD IoT v2.1 — NETRAL & TENANG (DESIGN.md v3)
-   Palet Netral · Font Sistem · Maksimal Satu Tingkat Panel
+   EGG-GUARD IoT v2.1 — MINIMALIS & NETRAL (DESIGN.md v4)
+   Palet Netral · Font Sistem · Tanpa Ilustrasi · Maksimal 1 Tingkat Panel
    ============================================================ */
 
 :root {
@@ -750,16 +750,20 @@ body.esp32-offline #btnToggleHatchMonitor {
   gap: 10px;
 }
 
+/* Ikon perangkat dekoratif disembunyikan sesuai DESIGN.md v4 */
+.fan-static-svg,
+.buzzer-svg-status {
+  display: none;
+}
+
 .raw-topics-bar {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   font-size: 0.74rem;
   color: var(--text-2);
-  padding: 8px 10px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--line);
 }
 
 .raw-grid {

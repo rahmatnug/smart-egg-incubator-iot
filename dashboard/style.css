@@ -315,7 +315,7 @@ body.esp32-offline #btnToggleHatchMonitor {
   display: none !important;
 }
 
-/* ================= MAIN WORKSPACE (TWIN + REL) ================= */
+/* ================= MAIN WORKSPACE (METRIK + KONTROL) ================= */
 .dashboard-grid {
   display: flex;
   flex-direction: column;
@@ -336,18 +336,6 @@ body.esp32-offline #btnToggleHatchMonitor {
   border-radius: var(--radius);
   padding: 20px;
   min-width: 0;
-}
-
-.twin-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.right-column {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
 }
 
 .metrics-list {
@@ -391,16 +379,6 @@ body.esp32-offline #btnToggleHatchMonitor {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  border-top: 1px solid var(--line);
-  padding-top: 16px;
-}
-
-.twin-panel-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 12px;
 }
 
 .section-label {
@@ -429,11 +407,6 @@ body.esp32-offline #btnToggleHatchMonitor {
   font-size: 1.15rem;
   color: var(--text-2);
   margin-right: 4px;
-}
-
-.twin-head-right {
-  font-size: 0.84rem;
-  color: var(--text-2);
 }
 
 /* Status biasa: teks datar; Pill hanya untuk perhatian */
@@ -514,53 +487,6 @@ body.esp32-offline #btnToggleHatchMonitor {
 }
 
 .scale-target { color: var(--ok); font-weight: 600; }
-
-/* Twin langsung di permukaan tanpa kotak bersarang */
-.twin-stage {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-top: 8px;
-}
-
-.twin-svg {
-  width: 100%;
-  height: auto;
-  max-height: 440px;
-  color: var(--text);
-  display: block;
-}
-
-.twin-annot-text,
-.twin-annot-sub {
-  font-family: var(--font-sans);
-  fill: var(--text);
-}
-
-.twin-annot-text { font-size: 12px; font-weight: 600; }
-.twin-annot-sub { font-size: 11px; fill: var(--text-2); }
-
-.twin-egg-tray { transition: transform 0.25s ease; }
-
-.twin-fan-blades {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.twin-fan-spinning { animation: twinSpin 0.9s linear infinite; }
-
-@keyframes twinSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.twin-pir-blink { animation: twinPirPulse 0.9s ease-in-out infinite; }
-
-@keyframes twinPirPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
-}
 
 /* ================= REL KONTROL ================= */
 .control-rail {
@@ -950,7 +876,6 @@ body.esp32-offline .rail-action button { display: none !important; }
 @media (max-width: 640px) {
   .app-container { padding: 12px; gap: 14px; }
   .workspace-grid { display: contents; }
-  .right-column { display: contents; }
   #controlSection {
     order: 1;
     background: var(--surface);
@@ -958,16 +883,15 @@ body.esp32-offline .rail-action button { display: none !important; }
     border-radius: var(--radius);
     padding: 16px;
   }
-  #twinPanel { order: 2; }
   #metricsStrip {
-    order: 3;
+    order: 2;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius);
     padding: 16px;
   }
-  #chartSection { order: 4; }
-  #logsSection { order: 5; }
+  #chartSection { order: 3; }
+  #logsSection { order: 4; }
 
   .rail-list { display: flex; flex-direction: column; }
   .rail-row-alarm { order: -1; padding-top: 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); }

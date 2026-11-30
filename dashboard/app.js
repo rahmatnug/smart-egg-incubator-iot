@@ -592,7 +592,7 @@ function handleTelemetryMessage(jsonStr) {
   // 7. UPDATE PANEL AKTUATOR (Relay, Fan, Servo, Buzzer Countdown, Manual Toggles)
   updateActuatorsUI(heaterRelay, coolingFan, servoAngle, servoPosition, buzzerAlarm, systemState, doorOpen, alarmMuted, muteRemaining, mode);
 
-  // 8. DYNAMIC CRITICAL ALERT, HATCH BANNERS, STATUS SENTENCE & TWIN SVG
+  // 8. DYNAMIC CRITICAL ALERT, HATCH BANNERS & STATUS SENTENCE
   updateAlertBanner(temp, doorOpen, sensorError, systemState);
   updateHatchBanner(chickHatched);
   updateStatusSentence(temp, hum, doorOpen, sensorError, chickHatched, heaterRelay, coolingFan, mode);
@@ -604,19 +604,6 @@ function handleTelemetryMessage(jsonStr) {
     alarmMuted,
     hatchMonitorEnabled,
     chickHatched
-  });
-  renderTwinSVG({
-    temp,
-    hum,
-    heaterRelay,
-    coolingFan,
-    servoAngle,
-    servoPosition,
-    doorOpen,
-    pirMotion,
-    hatchMonitorEnabled,
-    chickHatched,
-    sensorError
   });
 
   // 9. LOG PERUBAHAN EVENT PENTING
@@ -1097,80 +1084,6 @@ window.toggleManualFan = toggleManualFan;
 window.toggleHatchMonitor = toggleHatchMonitor;
 window.sendResetHatch = sendResetHatch;
 window.clearActivityLogs = clearActivityLogs;
-
-// ================= DIGITAL TWIN SVG RENDERER =================
-function renderTwinSVG(state) {
-  const bulb = document.getElementById('twinHeaterBulb');
-  const heaterLabel = document.getElementById('twinHeaterLabel');
-  const fanBlades = document.getElementById('twinFanBlades');
-  const fanLabel = document.getElementById('twinFanLabel');
-  const tray = document.getElementById('twinEggTray');
-  const servoLabel = document.getElementById('twinServoLabel');
-  const doorEdge = document.getElementById('twinDoorEdge');
-  const annotLdr = document.getElementById('twinAnnotLdr');
-  const annotDht = document.getElementById('twinAnnotDht');
-  const pirDot = document.getElementById('twinPirDot');
-  const annotPir = document.getElementById('twinAnnotPir');
-
-  if (bulb) {
-    bulb.setAttribute('fill', state.heaterRelay ? 'var(--heat)' : 'none');
-    bulb.setAttribute('stroke', state.heaterRelay ? 'var(--heat)' : 'currentColor');
-  }
-  if (heaterLabel) {
-    heaterLabel.textContent = state.heaterRelay ? 'Menyala' : 'Mati';
-  }
-
-  if (fanBlades) {
-    fanBlades.classList.toggle('twin-fan-spinning', !!state.coolingFan);
-    fanBlades.setAttribute('color', state.coolingFan ? 'var(--cool)' : 'currentColor');
-  }
-  if (fanLabel) {
-    fanLabel.textContent = state.coolingFan ? 'Menyala' : 'Mati';
-  }
-
-  if (tray) {
-    const deg = (state.servoAngle === 45) ? -14 : (state.servoAngle === 135 ? 14 : 0);
-    tray.setAttribute('transform', `rotate(${deg})`);
-  }
-  if (servoLabel) {
-    const posText = state.servoPosition === 'KIRI' ? 'Kiri' : (state.servoPosition === 'KANAN' ? 'Kanan' : 'Tengah');
-    servoLabel.textContent = `Rak telur: ${posText} ${state.servoAngle}°`;
-  }
-
-  if (doorEdge) {
-    doorEdge.setAttribute('stroke', state.doorOpen ? 'var(--danger)' : 'var(--ok)');
-    doorEdge.setAttribute('x1', state.doorOpen ? '518' : '510');
-    doorEdge.setAttribute('x2', state.doorOpen ? '528' : '510');
-  }
-  if (annotLdr) {
-    annotLdr.textContent = state.doorOpen ? 'Terbuka' : 'Tertutup';
-  }
-
-  if (annotDht) {
-    const tStr = (!state.sensorError && !isNaN(state.temp)) ? state.temp.toFixed(1) : 'ERR';
-    const hStr = (!state.sensorError && !isNaN(state.hum)) ? state.hum.toFixed(0) : '--';
-    annotDht.textContent = `${tStr}°C · ${hStr}%`;
-  }
-
-  if (pirDot) {
-    pirDot.classList.toggle('twin-pir-blink', !!state.pirMotion);
-    if (state.chickHatched) {
-      pirDot.setAttribute('fill', 'var(--hatch)');
-    } else if (state.pirMotion) {
-      pirDot.setAttribute('fill', 'var(--heat)');
-    } else if (state.hatchMonitorEnabled) {
-      pirDot.setAttribute('fill', 'var(--ok)');
-    } else {
-      pirDot.setAttribute('fill', 'var(--text-2)');
-    }
-  }
-  if (annotPir) {
-    if (!state.hatchMonitorEnabled) annotPir.textContent = 'Nonaktif';
-    else if (state.chickHatched) annotPir.textContent = 'Menetas';
-    else if (state.pirMotion) annotPir.textContent = 'Gerakan';
-    else annotPir.textContent = 'Siaga';
-  }
-}
 
 // ================= STATUS SENTENCE & SEBAB =================
 function updateStatusSentence(temp, hum, doorOpen, sensorError, chickHatched, heaterRelay, coolingFan, mode) {
